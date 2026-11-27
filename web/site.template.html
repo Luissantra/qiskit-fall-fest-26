@@ -136,6 +136,7 @@
     <li><a href="#resources">Resources</a></li>
     <li><a href="#noise">Noise</a></li>
     <li><a href="#chain">Chain</a></li>
+    <li><a href="#sqd">SQD</a></li>
     <li><a href="#method">Method</a></li>
   </ul>
 </div></nav>
@@ -277,7 +278,7 @@
     k most frequent strings from each sampler and diagonalise in the k × k space. <span id="sqd-verdict"></span></p>
   <div class="grid g-2">
     <div class="panel"><h3 id="sqd-k-title">Error at a fixed subspace size</h3><div class="plot" id="sqd-k"></div></div>
-    <div class="panel tbl-wrap"><h3>Subspace needed for chemical accuracy (share of the full space)</h3><table id="sqd-table"></table>
+    <div class="panel tbl-wrap"><h3 id="sqd-table-title">Error with the same subspace size</h3><table id="sqd-table"></table>
       <p class="note">Oracle: strings ranked by their exact FCI weight, the best any sampler could do. CISD-like: ranked by excitation level from
         Hartree-Fock, with no quantum input. Uniform: a sampler that knows nothing.</p></div>
   </div>
@@ -642,7 +643,7 @@ document.getElementById('surface').on('plotly_click', ev => {
   document.getElementById('sqd-fid').textContent = `${(100 * p0.fidelity).toFixed(1)}%`;
   const last = a => a[a.length - 1];
   const kAcc = (d, key) => { const i = d[key].findIndex(e => (e - d.fci) * KCAL <= 1); return i < 0 ? null : d.dim[i] / d.fci_dim; };
-  const best = P.reduce((b, p) => (last(p.ideal).energy - p.fci) < (last(b.ideal).energy - b.fci) ? p : b, P[0]);
+  const best = P[0];  // the most compact chain: the subspace is smallest there
   document.getElementById('sqd-metrics').innerHTML =
     metric(`${fmt(p0.ideal[0].fci_dim)}`, 'determinants in the full space (C(10,5)²)') +
     metric(`${((last(best.ideal).energy - best.fci) * 1000).toFixed(1)} mHa`, `SQD error with ${fmt(last(SQD.shots))} ideal shots at r = ${best.r} Å, against ${((best.lucj_vqe - best.fci) * 1000).toFixed(1)} mHa for the LUCJ energy alone`) +
@@ -673,14 +674,19 @@ document.getElementById('surface').on('plotly_click', ev => {
     Plotly.react('sqd-k', KEYS.map(m => ({ x: fr.slice(0, n), y: d[m.k].slice(0, n).map(e => mha(e, d.fci)), name: m.n, mode: 'lines+markers', marker: { size: 6 },
       line: { color: m.c, width: m.k === 'lucj_ideal' || m.k === 'lucj_noisy' ? 2.2 : 1.6, dash: m.d || 'solid' },
       customdata: d.dim.slice(0, n), hovertemplate: m.n + ': %{y:.2f} mHa with %{customdata} determinants<extra></extra>' })),
-      { ...BASE, shapes: [BAND], legend: { ...BASE.legend, y: 1.2 }, xaxis: { ...AX('subspace (% of full space)'), type: 'log' }, yaxis: { ...AX('|E − E<sub>exact</sub>| (mHa)'), ...LOGY, range: [-1.5, 3.5] } }, CFG);
+      { ...BASE, margin: { ...BASE.margin, t: 70 }, shapes: [BAND], legend: { ...BASE.legend, y: 1.25 }, xaxis: { ...AX('subspace (% of full space)'), type: 'log', tickvals: [0.001, 0.01, 0.1, 1, 10, 100], ticktext: ['0.001', '0.01', '0.1', '1', '10', '100'] }, yaxis: { ...AX('|E − E<sub>exact</sub>| (mHa)'), ...LOGY, range: [-1.5, 3.5] } }, CFG);
     tabs.querySelectorAll('button').forEach((b, k) => b.setAttribute('aria-pressed', k === i));
   }
   P.forEach((p, i) => { const b = document.createElement('button'); b.textContent = `${p.r.toFixed(1)} Å`; b.onclick = () => draw(i); tabs.appendChild(b); });
+  const KI = D[0].k.indexOf(126) >= 0 ? D[0].k.indexOf(126) : Math.floor(D[0].k.length / 2), kk = D[0].k[KI];
+  document.getElementById('sqd-table-title').textContent = `Error with the top ${kk} strings per spin (${(100 * D[0].dim[KI] / D[0].fci_dim).toFixed(0)}% of the space)`;
   let h = '<tr><th>Sampler</th>' + D.map(d => `<th>r = ${d.r} Å</th>`).join('') + '</tr>';
   for (const m of KEYS) h += `<tr><td><span class="dot" style="background:${m.c}"></span>&nbsp; ${m.n}</td>` +
-    D.map(d => { const f = kAcc(d, m.k); return `<td>${f === null || f >= 1 ? '<small>full space</small>' : (100 * f).toFixed(1) + '%'}</td>`; }).join('') + '</tr>';
+    D.map(d => { const e = (d[m.k][KI] - d.fci) * 1000; return `<td class="${e * KCAL / 1000 <= 1 ? 'ok' : ''}">${e.toFixed(1)} mHa</td>`; }).join('') + '</tr>';
   document.getElementById('sqd-table').innerHTML = h;
+  const d0 = D[0], pc = k => { const f = kAcc(d0, k); return f === null ? 'the full space' : (100 * f).toFixed(0) + '%'; };
+  document.getElementById('sqd-verdict').innerHTML = `At r = ${d0.r} Å, the ideal LUCJ samples reach chemical accuracy with <strong>${pc('lucj_ideal')}</strong> of the space,
+    the oracle with ${pc('oracle')}, the noisy samples need ${pc('lucj_noisy')}.`;
   draw(0);
 })();
 

@@ -1,0 +1,10 @@
+__pycache__/
+*.egg-info/
+.venv/
+qenv/
+.ipynb_checkpoints/
+.pytest_cache/
+# credentials: never commit
+.env
+*.token
+qiskit-ibm.json

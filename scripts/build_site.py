@@ -16,11 +16,25 @@ CDN = {
 }
 
 
+def _inline_fonts(html: str) -> str:
+    import base64
+    faces = []
+    for w in (300, 400, 500):
+        f = ROOT / "web" / "vendor" / f"poppins-latin-{w}-normal.woff2"
+        b64 = base64.b64encode(f.read_bytes()).decode()
+        faces.append(f"@font-face{{font-family:Poppins;font-style:normal;font-weight:{w};font-display:swap;"
+                     f"src:url(data:font/woff2;base64,{b64}) format('woff2')}}")
+    start, end = html.index("<!--FONTS-->"), html.index("<!--/FONTS-->") + len("<!--/FONTS-->")
+    return html[:start] + "<style>" + "".join(faces) + "</style>" + html[end:]
+
+
 def render(template: str, out_name: str, **subs) -> Path:
     html = (ROOT / "web" / template).read_text()
     for key, value in subs.items():
         html = html.replace(f"__{key}__", value)
     inline = "--inline" in sys.argv
+    if inline and "<!--FONTS-->" in html:
+        html = _inline_fonts(html)
     if inline:
         for tag, f in CDN.items():
             if tag in html:
@@ -35,23 +49,24 @@ def render(template: str, out_name: str, **subs) -> Path:
 
 def main():
     sys.path.insert(0, str(ROOT / "scripts"))
-    from make_explorer import METHODS, from_shards  # noqa: PLC0415
+    from make_explorer import from_shards  # noqa: PLC0415
 
     surface = json.loads((ROOT / "data" / "beh2_surface.json").read_text()) \
         if "--partial" not in sys.argv else from_shards()
-    methods = [m for m in METHODS if m["key"] in surface["energies"]]
-    render("pes_explorer.template.html", "beh2_explorer.html",
-           DATA=json.dumps(surface).replace("NaN", "null"), METHODS=json.dumps(methods))
-    render("resources.template.html", "resources.html",
-           DATA=(ROOT / "data" / "resources.json").read_text())
+    resources = (ROOT / "data" / "resources.json").read_text()
     noisy = ROOT / "data" / "noisy.json"
+    nd = "null"
     if noisy.exists():
         d = json.loads(noisy.read_text())
         heh = json.loads((ROOT / "data" / "heh_plus_pes.json").read_text())["curves"]["sto-3g"]
         keep = [i for i, x in enumerate(heh["r"]) if 0.5 <= x <= 3.6]
         d["fci_curve"] = {"r": [heh["r"][i] for i in keep], "e": [heh["fci"][i] for i in keep]}
-        render("noise.template.html", "noise.html", DATA=json.dumps(d), SHOTS=f"{d['shots_per_group']:,}",
-               RZ="0.9")
+        nd = json.dumps(d)
+    heh = (ROOT / "data" / "heh_plus_pes.json").read_text()
+    chain = ROOT / "data" / "h6_chain.json"
+    cd = chain.read_text().replace("NaN", "null") if chain.exists() else "null"
+    render("site.template.html", "index.html", SURFACE=json.dumps(surface).replace("NaN", "null"),
+           HEH=heh, RESOURCES=resources, NOISY=nd, CHAIN=cd)
 
 
 if __name__ == "__main__":

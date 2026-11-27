@@ -14,12 +14,13 @@ METHODS = ("hf", "fci", "vqe_uccsd", "ccsd")
 
 def point(molecule: str, params: dict, basis: str, active: ActiveSpace | None = None,
           methods=("hf", "fci", "vqe_uccsd"), mapping: str = "jw", cache: ResultCache | None = None,
-          vqe_initial_point=None) -> dict:
+          vqe_initial_point=None, vqe_restarts: int = 0) -> dict:
     """Compute (or load) all requested energies at one geometry."""
     active = active or ActiveSpace()
     geom = build_geometry(molecule, **params)
     spec = {"geom": geom.key(), "basis": basis, "active": active.key(),
-            "methods": sorted(methods), "mapping": mapping}
+            "methods": sorted(methods), "mapping": mapping,
+            **({"vqe_restarts": vqe_restarts} if vqe_restarts else {})}
     key = make_key(**spec)
     if cache is not None and (hit := cache.get(key)) is not None:
         return hit
@@ -32,7 +33,7 @@ def point(molecule: str, params: dict, basis: str, active: ActiveSpace | None = 
     if "ccsd" in methods:
         out.update(ccsd_energies(setup))
     if "vqe_uccsd" in methods:
-        r = vqe_uccsd(setup, mapping=mapping, initial_point=vqe_initial_point)
+        r = vqe_uccsd(setup, mapping=mapping, initial_point=vqe_initial_point, restarts=vqe_restarts)
         out.update({"vqe_uccsd": r.energy, "vqe_params": r.parameters.tolist(),
                     "vqe_n_qubits": r.n_qubits, "vqe_n_parameters": r.n_parameters,
                     "vqe_converged": r.converged, "vqe_evals": r.n_evaluations,
@@ -44,13 +45,14 @@ def point(molecule: str, params: dict, basis: str, active: ActiveSpace | None = 
 
 def scan_1d(molecule: str, coord: str, values, basis: str, fixed: dict | None = None,
             active: ActiveSpace | None = None, methods=("hf", "fci", "vqe_uccsd"),
-            mapping: str = "jw", cache: ResultCache | None = None, progress: bool = False) -> list[dict]:
+            mapping: str = "jw", cache: ResultCache | None = None, progress: bool = False,
+            vqe_restarts: int = 0) -> list[dict]:
     """Scan ``coord`` over ``values``; VQE is warm-started from the previous point."""
     fixed = fixed or {}
     rows, prev = [], None
     for x in values:
         row = point(molecule, {**fixed, coord: float(x)}, basis, active, methods, mapping, cache,
-                    vqe_initial_point=prev)
+                    vqe_initial_point=prev, vqe_restarts=vqe_restarts)
         prev = row.get("vqe_params")
         rows.append(row)
         if progress:

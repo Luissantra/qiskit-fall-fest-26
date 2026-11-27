@@ -1,7 +1,13 @@
 """Level 2: BeH2 2D potential energy surface E(r, angle), symmetric stretch x bend.
 
 STO-3G, frozen Be 1s (4 electrons in 6 orbitals, 12 qubits with JW). Layers:
-HF, CCSD, CCSD(T), VQE-UCCSD (noiseless) and FCI. Angles run in parallel
+HF, CCSD, CCSD(T), VQE-UCCSD (noiseless) and FCI.
+
+The UCCSD energy landscape has local minima: a plain warm-started scan got stuck
+on a branch up to 18 mHa too high at stretched geometries. Each VQE point is
+therefore optimised from the HF point, the neighbour's optimum and 4 random
+starts, and the lowest energy is kept. Because VQE is variational, lower is
+always closer to the true ground state, so no exact reference is consulted. Angles run in parallel
 processes; each process writes its own cache shard under data/beh2_surface/.
 
 Usage: python scripts/run_beh2_surface.py [--quick]
@@ -29,12 +35,13 @@ R = np.round(np.linspace(0.95, 3.4, 12 if QUICK else 36), 4)
 ANGLES = np.round(np.linspace(70.0, 180.0, 6 if QUICK else 23), 3)
 ACTIVE = ActiveSpace(4, 6)
 METHODS = ("hf", "fci", "vqe_uccsd", "ccsd")
+RESTARTS = 4
 
 
 def run_angle(angle: float) -> list[dict]:
     cache = ResultCache(SHARDS / f"angle_{angle:07.3f}.jsonl")
     return scan_1d("BeH2", "r", R, "sto-3g", fixed={"angle": float(angle)}, active=ACTIVE,
-                   methods=METHODS, cache=cache)
+                   methods=METHODS, cache=cache, vqe_restarts=RESTARTS)
 
 
 def main():

@@ -1,7 +1,7 @@
-"""Build the interactive 3D surface explorer (docs/beh2_explorer.html).
+"""Helpers for the BeH2 surface data (used by build_site.py).
 
-Reads data/beh2_surface.json, or with --partial assembles whatever cache shards
-exist (useful to preview while the surface is still being computed).
+from_shards() assembles whatever cache shards exist, so the site can be previewed
+while the surface is still being computed (build_site.py --partial).
 """
 
 import json
@@ -32,26 +32,3 @@ def from_shards() -> dict:
         for k in grid:
             grid[k][i, j] = row.get(k, np.nan)
     return {"r": R, "angle": A, "energies": {k: v.tolist() for k, v in grid.items()}}
-
-
-def main():
-    data = from_shards() if "--partial" in sys.argv else json.loads((ROOT / "data" / "beh2_surface.json").read_text())
-    methods = [m for m in METHODS if m["key"] in data["energies"]]
-    # NaN is not valid JSON: encode as null
-    blob = json.dumps(data, allow_nan=True).replace("NaN", "null")
-    html = (ROOT / "web" / "pes_explorer.template.html").read_text()
-    html = html.replace("__DATA__", blob).replace("__METHODS__", json.dumps(methods))
-    if "--inline" in sys.argv:  # self-contained, works offline (needs scripts/fetch_vendor.sh)
-        for tag, f in (('<script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>', "plotly.min.js"),
-                       ('<script src="https://cdn.jsdelivr.net/npm/3dmol@2.4.2/build/3Dmol-min.js"></script>',
-                        "3Dmol-min.js")):
-            js = (ROOT / "web" / "vendor" / f).read_text()
-            html = html.replace(tag, "<script>" + js.replace("</script>", "<\\/script>") + "</script>")
-    out = ROOT / ("dist" if "--inline" in sys.argv else "docs") / "beh2_explorer.html"
-    out.parent.mkdir(exist_ok=True)
-    out.write_text(html)
-    print("wrote", out, f"({len(data['angle'])} angles x {len(data['r'])} bond lengths)")
-
-
-if __name__ == "__main__":
-    main()

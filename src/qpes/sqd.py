@@ -47,7 +47,7 @@ def lucj_operator(setup: ElectronicSetup, n_reps: int = 2) -> ffsim.UCJOpSpinBal
     if not mycc.converged or not np.all(np.isfinite(t2)):  # fall back to MP2 amplitudes
         from pyscf import mp
         t2 = mp.MP2(setup.mf).run().t2
-        t1 = None
+        t1 = np.zeros_like(mycc.t1)
     norb = setup.n_orbitals
     pairs_aa = [(p, p + 1) for p in range(norb - 1)]
     pairs_ab = [(p, p) for p in range(norb)]  # same-orbital alpha-beta pairs, as on a heavy-hex ladder
@@ -66,27 +66,59 @@ def lucj_circuit(setup: ElectronicSetup, op) -> QuantumCircuit:
 
 
 def device_fidelity(circuit: QuantumCircuit, backend, seed: int = 7) -> tuple[float, int]:
-    """Estimated circuit fidelity on ``backend``: product of (1 - error) of every
-    routed gate, using the backend's calibrated gate errors (an error-budget
-    estimate, in the spirit of a layer-fidelity / EPLG figure)."""
-    pm = ffsim.qiskit.generate_lucj_pass_manager if hasattr(ffsim.qiskit, "generate_lucj_pass_manager") else None
-    tqc = transpile(ffsim.qiskit.PRE_INIT.run(circuit) if hasattr(ffsim.qiskit.PRE_INIT, "run") else circuit,
-                    backend=backend, optimization_level=3, seed_transpiler=seed)
-    del pm
+    """Error-budget estimate of the circuit fidelity on ``backend``: the product of
+    (1 - error) over every routed gate and measurement, using the backend's
+    calibrated error rates. Returns (fidelity, number of two-qubit gates)."""
+    decomposed = ffsim.qiskit.PRE_INIT.run(circuit)
+    tqc = transpile(decomposed, backend=backend, optimization_level=3, seed_transpiler=seed)
     target = backend.target
     log_f, n2q = 0.0, 0
     for inst in tqc.data:
         name = inst.operation.name
-        if name in ("barrier", "measure", "delay"):
+        if name in ("barrier", "delay"):
             continue
         qargs = tuple(tqc.find_bit(q).index for q in inst.qubits)
-        try:
-            err = target[name][qargs].error or 0.0
-        except (KeyError, TypeError):
-            err = 0.0
+        props = target[name].get(qargs) if name in target else None
+        err = (props.error or 0.0) if props is not None else 0.0
         log_f += np.log1p(-min(err, 0.5))
         n2q += len(qargs) == 2
     return float(np.exp(log_f)), n2q
+
+
+def train_lucj(setup: ElectronicSetup, n_reps: int = 2, x0=None, maxiter: int = 40, seed: int = 0):
+    """Variationally optimise an LUCJ ansatz (the 'single ansatz' baseline).
+
+    Classical emulation with ffsim, optimised with the linear method. Returns
+    (operator, energy, parameters). Seeded from CCSD/MP2 amplitudes unless ``x0``.
+    """
+    norb, nelec = setup.n_orbitals, setup.num_particles
+    pairs = ([(p, p + 1) for p in range(norb - 1)], [(p, p) for p in range(norb)])
+    mh = ffsim.MolecularHamiltonian(setup.h1, setup.h2, constant=setup.e_core)
+    H = ffsim.linear_operator(mh, norb=norb, nelec=nelec)
+    ref = ffsim.hartree_fock_state(norb, nelec)
+
+    def make(x):
+        return ffsim.UCJOpSpinBalanced.from_parameters(x, norb=norb, n_reps=n_reps, interaction_pairs=pairs,
+                                                       with_final_orbital_rotation=True)
+
+    def energy(x):
+        v = ffsim.apply_unitary(ref, make(x), norb=norb, nelec=nelec)
+        return float(np.vdot(v, H @ v).real)
+
+    def params_to_vec(x):
+        return ffsim.apply_unitary(ref, make(x), norb=norb, nelec=nelec)
+
+    starts = []
+    if x0 is not None:
+        starts.append(np.asarray(x0))
+    starts.append(lucj_operator(setup, n_reps=n_reps).to_parameters(interaction_pairs=pairs))
+    best = None
+    for x in starts:
+        # the linear method (Toulouse & Umrigar) converges in tens of iterations
+        res = ffsim.optimize.minimize_linear_method(params_to_vec, H, x, maxiter=maxiter)
+        if best is None or res.fun < best.fun:
+            best = res
+    return make(best.x), float(best.fun), best.x
 
 
 def sample_lucj(setup: ElectronicSetup, op, shots: int, seed: int = 0, fidelity: float | None = None,

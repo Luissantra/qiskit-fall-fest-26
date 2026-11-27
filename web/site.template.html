@@ -258,9 +258,33 @@
     <div class="panel"><h3>Error against exact (log scale; shaded: chemical accuracy)</h3><div class="plot" id="chain-err"></div></div>
   </div>
 </div></section>
-<!-- 06 METHOD -->
+<!-- 06 SQD -->
+<section id="sqd"><div class="wrap">
+  <div class="eyebrow"><span class="sq"></span>06 · Level 3 · Beyond a single ansatz</div>
+  <h2><b>Use the circuit as a sampler,</b> let a classical computer finish the job.</h2>
+  <p class="lead">H₁₀, a chain of ten hydrogens (STO-3G, <strong>20 qubits</strong>). A LUCJ circuit, trained with the linear method, is sampled, and the
+    Hamiltonian is diagonalised in the subspace of determinants the samples reveal (sample-based quantum diagonalisation, with configuration recovery).
+    The noisy samples come from a model calibrated on a Heron r2 device: the routed circuit has <strong id="sqd-2q"></strong> two-qubit gates and an
+    estimated fidelity of <strong id="sqd-fid"></strong>.</p>
+  <div class="metrics" id="sqd-metrics"></div>
+  <div class="controls" style="margin-top:40px"><div class="tabs" id="sqd-tabs"><span class="label">H–H spacing</span></div></div>
+  <div class="grid g-2">
+    <div class="panel"><h3>Error against exact as the shots grow (log scale; shaded: chemical accuracy)</h3><div class="plot" id="sqd-shots"></div></div>
+    <div class="panel"><h3>Share of the full determinant space the subspace covers</h3><div class="plot" id="sqd-dim"></div></div>
+  </div>
+  <p class="lead" style="margin-top:56px"><b style="font-weight:500;color:var(--text)">The control experiment.</b> Noisy SQD looks perfect above, but only because
+    random bitstrings eventually cover every determinant, and then SQD is just exact diagonalisation. The fair test fixes the subspace size: keep the
+    k most frequent strings from each sampler and diagonalise in the k × k space. <span id="sqd-verdict"></span></p>
+  <div class="grid g-2">
+    <div class="panel"><h3 id="sqd-k-title">Error at a fixed subspace size</h3><div class="plot" id="sqd-k"></div></div>
+    <div class="panel tbl-wrap"><h3>Subspace needed for chemical accuracy (share of the full space)</h3><table id="sqd-table"></table>
+      <p class="note">Oracle: strings ranked by their exact FCI weight, the best any sampler could do. CISD-like: ranked by excitation level from
+        Hartree-Fock, with no quantum input. Uniform: a sampler that knows nothing.</p></div>
+  </div>
+</div></section>
+<!-- 07 METHOD -->
 <section id="method"><div class="wrap">
-  <div class="eyebrow"><span class="sq"></span>06 · Method and reproducibility</div>
+  <div class="eyebrow"><span class="sq"></span>07 · Method and reproducibility</div>
   <h2><b>One pipeline, every layer,</b> tested against independent references.</h2>
   <div class="steps">
     <div class="step"><div class="n">01</div><h4>Geometry</h4><p>Parametrised molecules: bond lengths in Å, angles in degrees.</p></div>
@@ -278,7 +302,7 @@
   Visual style inspired by modern enterprise product sites.</div></footer>
 
 <script>
-const SURF = __SURFACE__, HEH = __HEH__, RES = __RESOURCES__, NOISY = __NOISY__, CHAIN = __CHAIN__;
+const SURF = __SURFACE__, HEH = __HEH__, RES = __RESOURCES__, NOISY = __NOISY__, CHAIN = __CHAIN__, SQD = __SQD__, DIMSCAN = __DIMSCAN__;
 const KCAL = 627.5094740631, CHEM_HA = 1 / KCAL;
 const cs = getComputedStyle(document.documentElement), css = v => cs.getPropertyValue(v).trim();
 const FONT = { family: css('--font'), color: css('--text-2'), size: 12 };
@@ -603,6 +627,61 @@ document.getElementById('surface').on('plotly_click', ev => {
     timer = setInterval(() => draw((+slider.value + 1) % F.length), 700);
   };
   draw(Math.max(0, F.findIndex(f => f.r >= 0.75)));
+})();
+
+// ------------------------------------------------------------------ 06 SQD
+(() => {
+  if (!SQD || !DIMSCAN) { document.getElementById('sqd').style.display = 'none'; return; }
+  const P = SQD.points, D = DIMSCAN.points;
+  const BAND = { type: 'rect', xref: 'paper', x0: 0, x1: 1, y0: 1e-3, y1: 1.6, fillcolor: css('--accent'), opacity: 0.07, line: { width: 0 } };
+  const LOGY = { type: 'log', tickvals: [0.001, 0.01, 0.1, 1, 10, 100, 1000], ticktext: ['0.001', '0.01', '0.1', '1', '10', '100', '1000'] };
+  const mha = (e, f) => Math.max(Math.abs(e - f) * 1000, 1e-3);
+  const NOI = css('--beh2');
+  const p0 = P[0];
+  document.getElementById('sqd-2q').textContent = fmt(p0.n_2q_device);
+  document.getElementById('sqd-fid').textContent = `${(100 * p0.fidelity).toFixed(1)}%`;
+  const last = a => a[a.length - 1];
+  const kAcc = (d, key) => { const i = d[key].findIndex(e => (e - d.fci) * KCAL <= 1); return i < 0 ? null : d.dim[i] / d.fci_dim; };
+  const best = P.reduce((b, p) => (last(p.ideal).energy - p.fci) < (last(b.ideal).energy - b.fci) ? p : b, P[0]);
+  document.getElementById('sqd-metrics').innerHTML =
+    metric(`${fmt(p0.ideal[0].fci_dim)}`, 'determinants in the full space (C(10,5)²)') +
+    metric(`${((last(best.ideal).energy - best.fci) * 1000).toFixed(1)} mHa`, `SQD error with ${fmt(last(SQD.shots))} ideal shots at r = ${best.r} Å, against ${((best.lucj_vqe - best.fci) * 1000).toFixed(1)} mHa for the LUCJ energy alone`) +
+    metric(`${(100 * last(best.ideal).dim / best.ideal[0].fci_dim).toFixed(0)}%`, 'of the space that subspace covers') +
+    metric(`${(100 * p0.fidelity).toFixed(0)}%`, 'estimated circuit fidelity on the Heron r2 model, so most noisy shots are random');
+  const tabs = document.getElementById('sqd-tabs');
+  const KEYS = [{ k: 'oracle', n: 'Oracle (exact weights)', c: css('--exact'), d: 'dot' }, { k: 'lucj_ideal', n: 'LUCJ, ideal', c: css('--vqe') },
+                { k: 'lucj_noisy', n: 'LUCJ, Heron noise', c: NOI }, { k: 'cisd_like', n: 'CISD-like (classical)', c: css('--cct'), d: 'dash' },
+                { k: 'uniform', n: 'Uniform random', c: css('--hf'), d: 'dot' }];
+  function draw(i) {
+    const p = P[i], d = D.find(x => Math.abs(x.r - p.r) < 1e-6), S = SQD.shots;
+    const hline = (y, n, c, dash) => ({ x: [S[0], last(S)], y: [y, y], mode: 'lines', name: n, line: { color: c, width: 1.4, dash }, hovertemplate: n + ' %{y:.2f} mHa<extra></extra>' });
+    const tr = [
+      { x: S, y: p.ideal.map(q => mha(q.energy, p.fci)), name: 'SQD, ideal samples', mode: 'lines+markers', line: { color: css('--vqe'), width: 2 }, marker: { size: 8 },
+        hovertemplate: '%{y:.3f} mHa<extra>SQD ideal</extra>' },
+      { x: S, y: p.noisy.map(q => mha(q.energy, p.fci)), name: 'SQD, Heron noise', mode: 'lines+markers', line: { color: NOI, width: 2 }, marker: { size: 8 },
+        hovertemplate: '%{y:.3f} mHa<extra>SQD noisy</extra>' },
+      hline((p.lucj_vqe - p.fci) * 1000, 'LUCJ energy alone', css('--vqe'), 'dash')];
+    if (p.ccsd_t !== null && Number.isFinite(p.ccsd_t)) tr.push(hline(Math.max(Math.abs(p.ccsd_t - p.fci) * 1000, 1e-3), 'CCSD(T)', css('--cct'), 'dot'));
+    const xs = { ...AX('shots'), type: 'log', tickvals: S, ticktext: S.map(s => s >= 1000 ? s / 1000 + 'k' : s) };
+    Plotly.react('sqd-shots', tr, { ...BASE, shapes: [BAND], xaxis: xs, yaxis: { ...AX('|E − E<sub>exact</sub>| (mHa)'), ...LOGY, range: [-3.2, 3] } }, CFG);
+    Plotly.react('sqd-dim', ['ideal', 'noisy'].map(k => ({ x: S, y: p[k].map(q => 100 * q.dim / q.fci_dim), name: k === 'ideal' ? 'ideal samples' : 'Heron noise', mode: 'lines+markers',
+      line: { color: k === 'ideal' ? css('--vqe') : NOI, width: 2 }, marker: { size: 8 }, hovertemplate: '%{y:.1f}% of the space<extra></extra>' })),
+      { ...BASE, xaxis: xs, yaxis: { ...AX('subspace (% of full space)'), range: [0, 105] } }, CFG);
+    document.getElementById('sqd-k-title').textContent = `Error at a fixed subspace size · r = ${p.r} Å`;
+    const fr = d.dim.map(x => 100 * x / d.fci_dim);
+    const n = fr.length - 1;   // the last point is the full space, exact for everyone
+    Plotly.react('sqd-k', KEYS.map(m => ({ x: fr.slice(0, n), y: d[m.k].slice(0, n).map(e => mha(e, d.fci)), name: m.n, mode: 'lines+markers', marker: { size: 6 },
+      line: { color: m.c, width: m.k === 'lucj_ideal' || m.k === 'lucj_noisy' ? 2.2 : 1.6, dash: m.d || 'solid' },
+      customdata: d.dim.slice(0, n), hovertemplate: m.n + ': %{y:.2f} mHa with %{customdata} determinants<extra></extra>' })),
+      { ...BASE, shapes: [BAND], legend: { ...BASE.legend, y: 1.2 }, xaxis: { ...AX('subspace (% of full space)'), type: 'log' }, yaxis: { ...AX('|E − E<sub>exact</sub>| (mHa)'), ...LOGY, range: [-1.5, 3.5] } }, CFG);
+    tabs.querySelectorAll('button').forEach((b, k) => b.setAttribute('aria-pressed', k === i));
+  }
+  P.forEach((p, i) => { const b = document.createElement('button'); b.textContent = `${p.r.toFixed(1)} Å`; b.onclick = () => draw(i); tabs.appendChild(b); });
+  let h = '<tr><th>Sampler</th>' + D.map(d => `<th>r = ${d.r} Å</th>`).join('') + '</tr>';
+  for (const m of KEYS) h += `<tr><td><span class="dot" style="background:${m.c}"></span>&nbsp; ${m.n}</td>` +
+    D.map(d => { const f = kAcc(d, m.k); return `<td>${f === null || f >= 1 ? '<small>full space</small>' : (100 * f).toFixed(1) + '%'}</td>`; }).join('') + '</tr>';
+  document.getElementById('sqd-table').innerHTML = h;
+  draw(0);
 })();
 
 // ------------------------------------------------------------------ hero

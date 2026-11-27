@@ -223,6 +223,7 @@ def vqe_uccsd(setup: ElectronicSetup, mapping: str = "jw", initial_point=None, r
         n_qubits=ansatz.num_qubits, n_parameters=n, n_pauli_terms=len(qubit_op),
         n_evaluations=emu.n_evals, converged=bool(best.success),
         runtime_s=time.perf_counter() - t0, mapping=mapping,
+        extra={"state": emu.state(best.x), "circuit": ansatz},
     )
 
 
@@ -231,3 +232,46 @@ def hf_energy_from_qubits(setup: ElectronicSetup, mapping: str = "jw") -> float:
     from qiskit.quantum_info import Statevector
     _, qubit_op, hf, _ = build_uccsd(setup, mapping)
     return float(Statevector(hf).expectation_value(qubit_op).real + setup.e_core)
+
+
+def adapt_vqe(setup: ElectronicSetup, mapping: str = "jw", grad_tol: float = 1e-4,
+              max_ops: int = 60) -> VQEResult:
+    """ADAPT-VQE (Grimsley et al., Nat. Commun. 10, 3007, 2019) with the UCCSD
+    excitations as the operator pool.
+
+    At each step the pool operator with the largest energy gradient is appended
+    and all parameters are re-optimised. It stops when every pool gradient is below
+    ``grad_tol``; the stopping rule never looks at the exact energy.
+    """
+    from qiskit.circuit.library import EvolvedOperatorAnsatz
+
+    t0 = time.perf_counter()
+    ansatz, qubit_op, hf, _ = build_uccsd(setup, mapping)
+    pool = list(ansatz.operators)
+    pool_emu = EvolvedOperatorEmulator(pool, qubit_op, _reference_vector(hf))
+    chosen, theta, history = [], np.zeros(0), []
+    n_evals = 0
+    while len(chosen) < max_ops:
+        emu = EvolvedOperatorEmulator([pool[i] for i in chosen], qubit_op, pool_emu.ref) if chosen else None
+        psi = emu.state(theta) if chosen else pool_emu.ref
+        hpsi = pool_emu.H @ psi
+        grads = np.array([2.0 * np.vdot(hpsi, g @ psi).imag for g in pool_emu.G])
+        k = int(np.argmax(np.abs(grads)))
+        if abs(grads[k]) < grad_tol:
+            break
+        chosen.append(k)
+        emu = EvolvedOperatorEmulator([pool[i] for i in chosen], qubit_op, pool_emu.ref)
+        res = minimize(emu.energy_and_grad, np.append(theta, 0.0), jac=True, method="L-BFGS-B",
+                       options={"gtol": 1e-9, "ftol": 1e-15, "maxiter": 2000})
+        theta, n_evals = np.asarray(res.x), n_evals + emu.n_evals
+        history.append({"op": k, "max_grad": float(abs(grads[k])), "energy": float(res.fun + setup.e_core)})
+    energy = history[-1]["energy"] if history else float(pool_emu.energy([]) + setup.e_core)
+    circuit = EvolvedOperatorAnsatz([pool[i] for i in chosen], initial_state=hf) if chosen else hf
+    return VQEResult(energy=energy, parameters=theta, n_qubits=qubit_op.num_qubits,  # noqa: E501
+                     n_parameters=len(chosen), n_pauli_terms=len(qubit_op), n_evaluations=n_evals,
+                     converged=True, runtime_s=time.perf_counter() - t0, mapping=mapping,
+                     extra={"history": history, "operators": chosen, "circuit": circuit,
+                            "pool_ops": pool, "hf": hf,
+                            "state": (EvolvedOperatorEmulator([pool[i] for i in chosen], qubit_op, pool_emu.ref)
+                                      .state(theta) if chosen else pool_emu.ref),
+                            "pool_size": len(pool)})

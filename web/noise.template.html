@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hardware-like runs: noise and error mitigation</title>
+<script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+<style>
+  :root { --bg: #0f1115; --panel: #171a21; --line: #2a2f3a; --text: #efefef; --text-2: #9c9c9c;
+          --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05; --s7: #9887ef; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.5 Inter, system-ui, sans-serif; }
+  header { padding: 22px 28px 8px; } h1 { font-size: 22px; margin: 0 0 4px; font-weight: 650; }
+  .sub { color: var(--text-2); margin: 0; max-width: 1000px; }
+  main { display: grid; grid-template-columns: 1.4fr 1fr; gap: 14px; padding: 14px 28px 28px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  .card h2 { font-size: 13px; font-weight: 600; margin: 0; padding: 10px 14px; color: var(--text-2);
+             border-bottom: 1px solid var(--line); text-transform: uppercase; letter-spacing: .06em; }
+  .plot { height: 420px; } .note { color: var(--text-2); font-size: 12px; padding: 8px 14px; }
+  .stats { display: flex; flex-wrap: wrap; gap: 12px; padding: 14px 28px 0; }
+  .stat { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 16px; min-width: 200px; }
+  .stat b { display: block; font-size: 24px; font-weight: 650; font-variant-numeric: tabular-nums; }
+  .stat span { color: var(--text-2); font-size: 12px; }
+  @media (max-width: 1000px) { main { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Hardware-like runs: noise and error mitigation</h1>
+  <p class="sub">Noisy simulation of an IBM Heron processor (FakeKingston calibration data; no real hardware used). Every energy is
+  measured the way a real device would measure it: one circuit per commuting Pauli group, __SHOTS__ shots per group,
+  energies from bitstrings, and bootstrap error bars (±1σ). The circuits use the noiseless VQE optimum, so the comparison isolates the
+  effect of noise on estimating the energy.</p>
+</header>
+<div class="stats" id="stats"></div>
+<main>
+  <section class="card"><h2>HeH⁺ / STO-3G (4 qubits): potential energy curve</h2><div class="plot" id="curve"></div></section>
+  <section class="card"><h2>Error against exact, per mitigation level</h2><div class="plot" id="err"></div>
+    <div class="note">The shaded band is chemical accuracy (±1.6 mHa). TREX removes the readout bias; at some distances raw looks better only because readout and gate errors partly cancel. ZNE extrapolates folded circuits (noise ×1, ×3, ×5) to zero noise; it removes most of the gate-noise bias, but its error bar is larger.</div></section>
+  <section class="card"><h2>LiH, 6 qubits after tapering: one geometry</h2><div class="plot" id="lih"></div>
+    <div class="note" id="lih-note"></div></section>
+  <section class="card"><h2>ZNE extrapolation (HeH⁺, r = __RZ__ Å)</h2><div class="plot" id="zne"></div></section>
+</main>
+<script>
+const D = __DATA__;
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const MODES = [ { k: 'raw', name: 'raw', color: css('--text-2') }, { k: 'trex', name: 'TREX', color: css('--s4') },
+                { k: 'trex_zne', name: 'TREX + ZNE', color: css('--s2') } ];
+const base = { paper_bgcolor: css('--panel'), plot_bgcolor: css('--panel'), hovermode: 'closest',
+  font: { color: css('--text'), family: 'Inter, system-ui, sans-serif', size: 12 }, margin: { l: 64, r: 20, t: 16, b: 50 },
+  legend: { orientation: 'h', y: 1.1, x: 0 } };
+const ax = t => ({ title: t, gridcolor: '#2a2f3a', zeroline: false, color: css('--text-2') });
+const cfg = { displaylogo: false, responsive: true };
+const H = D.heh_plus, r = H.map(p => p.r);
+const off = { raw: -0.025, trex: 0, trex_zne: 0.025 };   // small x-dodge so error bars don't overlap
+
+Plotly.newPlot('curve', [
+  { x: D.fci_curve.r, y: D.fci_curve.e, mode: 'lines', name: 'exact (FCI)', line: { color: css('--s1'), width: 3 }, hoverinfo: 'skip' },
+  ...MODES.map(m => ({ x: r.map(x => x + off[m.k]), y: H.map(p => p[m.k].energy), mode: 'markers', name: m.name,
+    error_y: { type: 'data', array: H.map(p => p[m.k].stderr), color: m.color, thickness: 1.5, width: 3 },
+    marker: { color: m.color, size: 8, line: { color: css('--panel'), width: 1.5 } },
+    hovertemplate: m.name + ': %{y:.4f} ± %{error_y.array:.4f} Ha<extra></extra>' })),
+], { ...base, xaxis: ax('He–H distance r (Å)'), yaxis: ax('E (Ha)') }, cfg);
+
+Plotly.newPlot('err', MODES.map(m => ({ x: r.map(x => x + off[m.k]), y: H.map(p => (p[m.k].energy - p.fci) * 1000), mode: 'lines+markers',
+    name: m.name, line: { color: m.color, width: 2 }, marker: { size: 7 },
+    error_y: { type: 'data', array: H.map(p => p[m.k].stderr * 1000), color: m.color, thickness: 1.2, width: 3 },
+    hovertemplate: m.name + ': %{y:.1f} ± %{error_y.array:.1f} mHa<extra></extra>' })),
+  { ...base, xaxis: ax('r (Å)'), yaxis: ax('E − E<sub>FCI</sub> (mHa)'),
+    shapes: [{ type: 'rect', xref: 'paper', x0: 0, x1: 1, y0: -1.6, y1: 1.6, fillcolor: css('--s3'), opacity: 0.18, line: { width: 0 } }] }, cfg);
+
+const L = D.lih;
+Plotly.newPlot('lih', [{ type: 'bar', x: MODES.map(m => m.name), y: MODES.map(m => (L[m.k].energy - L.fci) * 1000),
+  marker: { color: MODES.map(m => m.color) },
+  error_y: { type: 'data', array: MODES.map(m => L[m.k].stderr * 1000), color: css('--text'), thickness: 1.5, width: 6 },
+  hovertemplate: '%{x}: %{y:.1f} ± %{error_y.array:.1f} mHa<extra></extra>' }],
+  { ...base, showlegend: false, xaxis: { color: css('--text-2') }, yaxis: ax('E − E<sub>FCI</sub> (mHa)'),
+    shapes: [{ type: 'rect', xref: 'paper', x0: 0, x1: 1, y0: -1.6, y1: 1.6, fillcolor: css('--s3'), opacity: 0.18, line: { width: 0 } }] }, cfg);
+document.getElementById('lih-note').textContent =
+  `${L.raw.n_2q.toLocaleString('en')} two-qubit gates after routing. At this depth the signal is mostly lost: ` +
+  `mitigation helps but cannot reach chemical accuracy. This is why level 3 moves to sample-based methods (SQD).`;
+
+const iz = H.findIndex(p => p.r === __RZ__), P = H[iz].trex_zne.per_scale;
+const xs = Object.keys(P).map(Number), ys = xs.map(x => P[x][0]), es = xs.map(x => P[x][1]);
+Plotly.newPlot('zne', [
+  { x: xs, y: ys, mode: 'markers', name: 'measured (TREX)', marker: { color: css('--s4'), size: 10 },
+    error_y: { type: 'data', array: es, color: css('--s4') } },
+  { x: [0], y: [H[iz].trex_zne.energy], mode: 'markers', name: 'extrapolated', marker: { color: css('--s2'), size: 12, symbol: 'diamond' },
+    error_y: { type: 'data', array: [H[iz].trex_zne.stderr], color: css('--s2') } },
+  { x: [0, 5.2], y: [H[iz].fci, H[iz].fci], mode: 'lines', name: 'exact', line: { color: css('--s1'), dash: 'dot', width: 2 } },
+], { ...base, xaxis: { ...ax('noise scale factor'), range: [-0.3, 5.5], tickvals: [0, 1, 3, 5] }, yaxis: ax('E (Ha)') }, cfg);
+
+const mean = k => H.reduce((s, p) => s + Math.abs(p[k].energy - p.fci), 0) / H.length * 1000;
+document.getElementById('stats').innerHTML = MODES.map(m =>
+  `<div class="stat"><span>HeH⁺ mean |error|, ${m.name}</span><b>${mean(m.k).toFixed(1)} mHa</b>` +
+  `<span>over ${H.length} geometries</span></div>`).join('');
+</script>
+</body>
+</html>

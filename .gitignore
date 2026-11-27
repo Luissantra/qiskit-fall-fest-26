@@ -8,3 +8,5 @@ qenv/
 .env
 *.token
 qiskit-ibm.json
+web/vendor/
+dist/

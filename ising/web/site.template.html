@@ -728,7 +728,7 @@ function drawScan() {
   if (CHK && fl.obs === 'z' && d === 5) tr.push({ x: CHK.mps.filter(m => m.chi === 128).map(m => m.theta / Math.PI), y: CHK.mps.filter(m => m.chi === 128).map(m => m.value),
     mode: 'markers', name: 'MPS χ = 128', marker: { color: '#fff', size: 12, symbol: 'x-thin', line: { color: '#fff', width: 2 } } });
   plot('flo-scan', tr, L({ legend: { ...BASE.legend, y: 1.2 }, xaxis: AX('θ<sub>h</sub> / π'), yaxis: AX('', { range: [-0.2, 1.1] }) }));
-  const E = (src, k) => D3.rows.map((r, i) => Math.abs(r[src][k][d] - ref[i]));
+  const E = (src, k) => D3.rows.map((r, i) => { const v = Math.abs(r[src][k][d] - ref[i]); return v > 1e-9 ? v : null; });
   plot('flo-err', [
     { x: th, y: D3.rows.map((r, i) => Math.abs(refLo[i] - ref[i])), name: 'incertidumbre de la referencia', mode: 'lines', fill: 'tozeroy', line: { color: '#444', width: 0 }, fillcolor: 'rgba(255,255,255,.08)' },
     { x: th, y: E('pea', 'raw'), name: 'ruidoso', mode: 'lines+markers', line: { color: C.raw }, marker: { size: 5 } },

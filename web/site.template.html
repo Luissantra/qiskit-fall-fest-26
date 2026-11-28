@@ -110,6 +110,12 @@
   .step .n { font-size: 13px; color: var(--text-3); }
   .step h4 { font-weight: 400; font-size: 18px; margin: 10px 0 8px; letter-spacing: -.3px; }
   .step p { color: var(--text-2); font-size: 14px; margin: 0; }
+  .circ-scroll { overflow-x: auto; padding: 8px 22px 18px; }
+  .circ-scroll svg { display: block; }
+  .circ-scroll svg text { font-family: var(--font); }
+  .circ-legend { display: flex; flex-wrap: wrap; gap: 10px 28px; padding: 16px 22px 20px; border-top: 1px solid var(--line); color: var(--text-2); font-size: 13px; }
+  .circ-legend span { display: inline-flex; align-items: center; gap: 8px; }
+  .circ-legend svg { flex: none; }
   .player { display: flex; align-items: center; gap: 16px; padding: 14px 22px 20px; border-top: 1px solid var(--line); }
   .play { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line-2); background: var(--text); color: #000;
           font-size: 14px; cursor: pointer; flex: none; }
@@ -137,6 +143,7 @@
     <li><a href="#noise">Noise</a></li>
     <li><a href="#chain">Chain</a></li>
     <li><a href="#sqd">SQD</a></li>
+    <li><a href="#circuits">Circuits</a></li>
     <li><a href="#method">Method</a></li>
   </ul>
 </div></nav>
@@ -164,7 +171,8 @@
     <div class="chips" id="layer-chips"><span class="label">Overlay</span></div>
   </div>
   <div class="grid g-explorer">
-    <div class="panel"><div id="surface" role="img" aria-label="3D potential energy surface of BeH2"></div></div>
+    <div class="panel"><div id="surface" role="img" aria-label="3D potential energy surface of BeH2"></div>
+      <p class="note" id="surface-hint">Drag to rotate, scroll to zoom, click the surface to pick a geometry.</p></div>
     <div class="side">
       <div class="panel"><h3 id="mol-title">Geometry</h3><div id="mol"></div></div>
       <div class="panel"><h3>Energies at this geometry</h3><table id="point-table"></table></div>
@@ -283,9 +291,24 @@
         Hartree-Fock, with no quantum input. Uniform: a sampler that knows nothing.</p></div>
   </div>
 </div></section>
-<!-- 07 METHOD -->
+<!-- 07 CIRCUITS -->
+<section id="circuits"><div class="wrap">
+  <div class="eyebrow"><span class="sq"></span>07 · The circuits</div>
+  <h2><b>The quantum circuits behind the numbers,</b> gate by gate.</h2>
+  <p class="lead">These are the circuits the pipeline actually builds, exported from Qiskit with their optimised parameters.
+    Hover over a gate to see what it does.</p>
+  <div class="controls"><div class="tabs" id="circ-tabs"><span class="label">Circuit</span></div><div class="tabs" id="circ-views"></div></div>
+  <div class="metrics" id="circ-metrics" style="margin-top:40px"></div>
+  <div class="grid"><div class="panel">
+    <h3 id="circ-title"></h3>
+    <div class="circ-scroll" id="circ-svg"></div>
+    <div class="circ-legend" id="circ-legend"></div>
+    <p class="note" id="circ-note"></p>
+  </div></div>
+</div></section>
+<!-- 08 METHOD -->
 <section id="method"><div class="wrap">
-  <div class="eyebrow"><span class="sq"></span>07 · Method and reproducibility</div>
+  <div class="eyebrow"><span class="sq"></span>08 · Method and reproducibility</div>
   <h2><b>One pipeline, every layer,</b> tested against independent references.</h2>
   <div class="steps">
     <div class="step"><div class="n">01</div><h4>Geometry</h4><p>Parametrised molecules: bond lengths in Å, angles in degrees.</p></div>
@@ -303,7 +326,7 @@
   Visual style inspired by modern enterprise product sites.</div></footer>
 
 <script>
-const SURF = __SURFACE__, HEH = __HEH__, RES = __RESOURCES__, NOISY = __NOISY__, CHAIN = __CHAIN__, SQD = __SQD__, DIMSCAN = __DIMSCAN__;
+const SURF = __SURFACE__, HEH = __HEH__, RES = __RESOURCES__, NOISY = __NOISY__, CHAIN = __CHAIN__, SQD = __SQD__, DIMSCAN = __DIMSCAN__, CIRC = __CIRCUITS__;
 const KCAL = 627.5094740631, CHEM_HA = 1 / KCAL;
 const cs = getComputedStyle(document.documentElement), css = v => cs.getPropertyValue(v).trim();
 const FONT = { family: css('--font'), color: css('--text-2'), size: 12 };
@@ -375,10 +398,24 @@ function surfTraces() {
 }
 const sceneAx = t => ({ title: { text: t, font: { color: css('--text-3'), size: 12 } }, tickfont: { color: css('--text-2'), size: 11 },
                         gridcolor: '#1b1b1b', zerolinecolor: '#1b1b1b', showbackground: true, backgroundcolor: '#050505', showspikes: false });
-const LAYOUT3D = { paper_bgcolor: 'rgba(0,0,0,0)', font: FONT, margin: { l: 0, r: 0, t: 0, b: 0 }, showlegend: false,
-  scene: { xaxis: sceneAx('r (Å)'), yaxis: sceneAx('θ (°)'), zaxis: { ...sceneAx('E − Emin (kcal/mol)'), range: [FLOOR, null] },
+const LAYOUT3D = { uirevision: 'keep', paper_bgcolor: 'rgba(0,0,0,0)', font: FONT, margin: { l: 0, r: 0, t: 0, b: 0 }, showlegend: false,
+  scene: { uirevision: 'keep', xaxis: sceneAx('r (Å)'), yaxis: sceneAx('θ (°)'), zaxis: { ...sceneAx('E − Emin (kcal/mol)'), range: [FLOOR, null] },
            camera: { eye: { x: 1.3, y: -1.3, z: 0.7 }, center: { x: 0, y: 0, z: -0.15 } }, aspectratio: { x: 1.45, y: 1.05, z: 0.8 } } };
-const drawSurface = () => Plotly.react('surface', surfTraces(), LAYOUT3D, CFG);
+const HAS_GL = (() => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl') || c.getContext('experimental-webgl')); } catch (e) { return false; } })();
+// Without WebGL (some viewers and locked-down browsers) the 3D scene cannot draw: show the same data as a 2D error map instead.
+function flatTraces() {
+  const e = err(st.colorBy), [i, j] = st.sel;
+  return [{ type: 'heatmap', x: R, y: A, z: e.map(r => r.map(lg)), zmin: CMIN, zmax: CMAX, colorscale: ERR_SCALE, customdata: e,
+            colorbar: { title: { text: '|ΔE| kcal/mol', side: 'right', font: { color: css('--text-3'), size: 12 } }, tickvals: [-3, -2, -1, 0, 1],
+                        ticktext: ['0.001', '0.01', '0.1', '1', '10'], tickfont: { color: css('--text-2') }, len: 0.6, thickness: 8, outlinewidth: 0 },
+            hovertemplate: 'r %{x:.3f} Å · θ %{y:.0f}°<br>error %{customdata:.3f} kcal/mol<extra></extra>' },
+          { type: 'contour', x: R, y: A, z: rel(ref), showscale: false, contours: { coloring: 'none', start: 0, end: 200, size: 10 },
+            line: { color: 'rgba(255,255,255,0.35)', width: 1 }, hoverinfo: 'skip' },
+          { type: 'scatter', mode: 'markers', x: [R[j]], y: [A[i]], hoverinfo: 'skip', marker: { size: 12, color: css('--accent'), line: { color: '#000', width: 2 } } }];
+}
+const LAYOUT2D = { ...BASE, uirevision: 'keep', showlegend: false, margin: { l: 64, r: 24, t: 20, b: 52 }, xaxis: AX('r (Å)'), yaxis: AX('θ (°)') };
+if (!HAS_GL) document.getElementById('surface-hint').textContent = 'This browser has WebGL turned off, so the surface is shown as a 2D error map. Click it to pick a geometry.';
+const drawSurface = () => HAS_GL ? Plotly.react('surface', surfTraces(), LAYOUT3D, CFG) : Plotly.react('surface', flatTraces(), LAYOUT2D, CFG);
 
 function drawSlices() {
   const [i, j] = st.sel, t1 = [], t2 = [];
@@ -445,11 +482,26 @@ function controls() {
 }
 const select = (i, j) => { st.sel = [i, j]; drawSurface(); drawSlices(); drawMol(); drawTable(); };
 controls(); drawSurface(); drawSlices(); drawMol(); drawTable(); drawCoverage();
-document.getElementById('surface').on('plotly_click', ev => {
-  const p = ev.points[0]; if (p.x === undefined || p.y === undefined || p.data.type !== 'surface') return;
-  const near = (arr, v) => arr.reduce((b, x, k) => Math.abs(x - v) < Math.abs(arr[b] - v) ? k : b, 0);
-  select(near(A, p.y), near(R, p.x));
-});
+{
+  // Selecting a geometry: Plotly's click event is unreliable on WebGL 3D scenes (it is often swallowed by the rotate handler),
+  // so we remember the last hovered surface point and select it on a pointer release that did not move (a tap, not a drag).
+  const el = document.getElementById('surface'), near = (arr, v) => arr.reduce((b, x, k) => Math.abs(x - v) < Math.abs(arr[b] - v) ? k : b, 0);
+  let hov = null, down = null, mouse = [0, 0];
+  let busy = false;
+  const pick = p => { if (busy || !p || p.x === undefined || p.y === undefined || !['surface', 'heatmap'].includes(p.data.type)) return;
+    const i = near(A, p.y), j = near(R, p.x); if (st.sel[0] === i && st.sel[1] === j) return;
+    busy = true; try { select(i, j); } finally { busy = false; } };
+  el.addEventListener('pointermove', e => { mouse = [e.clientX, e.clientY]; }, true);
+  // remember where the pointer was when the point was hovered; WebGL scenes may send "unhover" early, so keep it
+  el.on('plotly_hover', ev => { hov = { p: ev.points[0], at: mouse.slice() }; });
+  el.on('plotly_click', ev => { pick(ev.points[0]); down = null; });
+  el.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; }, true);
+  el.addEventListener('pointerup', e => {
+    const tap = down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) < 5;
+    if (tap && hov && Math.hypot(e.clientX - hov.at[0], e.clientY - hov.at[1]) < 14) { const p = hov.p; setTimeout(() => { if (down) pick(p); down = null; }, 0); }
+    else down = null;
+  }, true);
+}
 
 // ------------------------------------------------------------------ 02 HeH+
 (() => {
@@ -688,6 +740,97 @@ document.getElementById('surface').on('plotly_click', ev => {
   document.getElementById('sqd-verdict').innerHTML = `At r = ${d0.r} Å, the ideal LUCJ samples reach chemical accuracy with <strong>${pc('lucj_ideal')}</strong> of the space,
     the oracle with ${pc('oracle')}, the noisy samples need ${pc('lucj_noisy')}.`;
   draw(0);
+})();
+
+// ------------------------------------------------------------------ 07 circuits
+(() => {
+  if (!CIRC) { document.getElementById('circuits').style.display = 'none'; return; }
+  const A = css('--accent'), B = css('--cct'), W = '#f2f2f2', G = css('--text-3'), LN = '#2a2a2a';
+  const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  const ang = v => v === undefined ? '' : (Math.abs(Math.abs(v) - Math.PI / 2) < 1e-9 ? (v < 0 ? '−π/2' : 'π/2') : v.toFixed(4));
+  const H = CIRC.heh_plus, L = CIRC.h10_lucj;
+  const VIEWS = {
+    heh_abs: { c: H.abstract, cw: 150, wh: 56, big: true, title: 'HeH⁺ · STO-3G · 4 qubits · UCCSD ansatz at r = 0.775 Å' },
+    heh_gl: { c: H.gate_level, cw: 46, wh: 56, title: `HeH⁺ · the same ansatz compiled to CX and rotations · depth ${H.gate_level.depth}` },
+    h10: { c: L, cw: 15, wh: 22, title: `H₁₀ · STO-3G · 20 qubits · LUCJ sampling circuit for SQD (2 layers, r = ${L.r} Å)` },
+  };
+  const g2 = n => (L.counts[n] || 0);
+  const META = {
+    heh_abs: { metrics: [['4', 'qubits (Jordan-Wigner)'], ['3', 'variational parameters: two singles and one double'], [`${(H.energy).toFixed(5)} Ha`, 'VQE energy, equal to FCI to 10⁻¹³ Ha'], ['1', 'Hartree-Fock reference, then one excitation per parameter']],
+      note: 'Each block is exp(−iθG) for one fermionic excitation, which Jordan-Wigner turns into a sum of commuting Pauli strings. The optimised angles are small: the optimised state still has 99.5% overlap with Hartree-Fock.',
+      legend: [['x', 'X: prepares the Hartree-Fock occupation'], ['exp', 'excitation operator, angle optimised by VQE']] },
+    heh_gl: { metrics: [[`${H.gate_level.counts.cx}`, 'CX gates'], [`${H.gate_level.counts.ry || 0}`, 'Ry rotations (they carry the angles θ)'], [`${H.gate_level.depth}`, 'circuit depth'], ['3', 'parameters, reused across the Pauli strings']],
+      note: 'The transpiler folds the Hartree-Fock X gates into the first rotations. Each Pauli string becomes a basis change, a CX ladder, an Rz or Ry rotation and the ladder undone.',
+      legend: [['cx', 'CX (control ● and target ⊕)'], ['ry', 'Ry(θ): carries a variational angle'], ['h', 'H / Rz: basis changes']] },
+    h10: { metrics: [['20', 'qubits: 10 α and 10 β orbitals'], [`${g2('xx_plus_yy')}`, 'Givens rotations (orbital rotations K)'], [`${g2('cp')}`, 'controlled phases (correlation J)'], [`${SQD ? fmt(SQD.points[0].n_2q_device) : '–'}`, 'two-qubit gates after routing on the Heron r2 model']],
+      note: 'LUCJ = K₂ e^(iJ₂) K₂† · K₁ e^(iJ₁) K₁† applied to Hartree-Fock, then a final orbital rotation. Only neighbouring orbitals interact in J, which is what keeps the circuit local on heavy-hex hardware. Its output is measured and the bitstrings feed SQD.',
+      legend: [['x', 'X: Hartree-Fock occupation'], ['xx_plus_yy', 'Givens rotation (XX+YY)'], ['p', 'phase'], ['cp', 'controlled phase (αα, ββ neighbours; αβ same orbital)']] },
+  };
+  function glyph(g, x, y0, wh, big, gy) {
+    const ys = g.q.map(gy), lo = Math.min(...ys), hi = Math.max(...ys);
+    const tip = t => `<title>${esc(t)}</title>`;
+    switch (g.n) {
+      case 'x': return big || wh > 30
+        ? `<g>${tip('X')}<rect x="${x - 14}" y="${ys[0] - 14}" width="28" height="28" rx="4" fill="#000" stroke="${W}" stroke-width="1.4"/><text x="${x}" y="${ys[0] + 5}" fill="${W}" font-size="13" text-anchor="middle">X</text></g>`
+        : `<g>${tip('X')}<circle cx="${x}" cy="${ys[0]}" r="5.5" fill="#000" stroke="${W}" stroke-width="1.3"/><path d="M${x - 5.5} ${ys[0]}h11M${x} ${ys[0] - 5.5}v11" stroke="${W}" stroke-width="1.3"/></g>`;
+      case 'exp': return `<g>${tip(`exp(−i${g.p}G), ${g.p} = ${g.v.toFixed(4)}`)}<rect x="${x - 54}" y="${lo - 16}" width="108" height="${hi - lo + 32}" rx="8" fill="rgba(92,254,80,0.07)" stroke="${A}" stroke-width="1.4"/>` +
+        `<text x="${x}" y="${(lo + hi) / 2 - 2}" fill="${W}" font-size="15" text-anchor="middle">e<tspan dy="-7" font-size="11">−i${g.p}G</tspan></text><text x="${x}" y="${(lo + hi) / 2 + 20}" fill="${A}" font-size="12" text-anchor="middle">${g.p} = ${g.v.toFixed(4)}</text></g>`;
+      case 'cx': { const [c, t] = ys; return `<g>${tip('CX')}<line x1="${x}" x2="${x}" y1="${c}" y2="${t}" stroke="${W}" stroke-width="1.3"/><circle cx="${x}" cy="${c}" r="4" fill="${W}"/>` +
+        `<circle cx="${x}" cy="${t}" r="9" fill="#000" stroke="${W}" stroke-width="1.3"/><path d="M${x - 9} ${t}h18M${x} ${t - 9}v18" stroke="${W}" stroke-width="1.3"/></g>`; }
+      case 'ry': case 'rz': case 'h': { const lab = g.n === 'h' ? 'H' : g.n === 'ry' ? 'Ry' : 'Rz', c = g.n === 'ry' ? A : g.n === 'rz' ? W : G;
+        return `<g>${tip(lab + (g.v !== undefined ? `(${ang(g.v)})` : ''))}<rect x="${x - 17}" y="${ys[0] - 14}" width="34" height="28" rx="4" fill="#000" stroke="${c}" stroke-width="1.3"/>` +
+          `<text x="${x}" y="${ys[0] + 4.5}" fill="${c}" font-size="12" text-anchor="middle">${lab}</text></g>`; }
+      case 'xx_plus_yy': return `<g>${tip('Givens rotation (XX+YY)')}<line x1="${x}" x2="${x}" y1="${lo}" y2="${hi}" stroke="${B}" stroke-width="2"/><circle cx="${x}" cy="${lo}" r="3.6" fill="${B}"/><circle cx="${x}" cy="${hi}" r="3.6" fill="${B}"/></g>`;
+      case 'cp': return `<g>${tip('controlled phase')}<line x1="${x}" x2="${x}" y1="${lo}" y2="${hi}" stroke="${A}" stroke-width="1.6"/><circle cx="${x}" cy="${lo}" r="3.6" fill="${A}"/><circle cx="${x}" cy="${hi}" r="3.6" fill="${A}"/></g>`;
+      case 'p': return `<g>${tip('phase')}<rect x="${x - 3.5}" y="${ys[0] - 3.5}" width="7" height="7" fill="${G}"/></g>`;
+      default: return `<g>${tip(g.n)}<rect x="${x - 10}" y="${lo - 8}" width="20" height="${hi - lo + 16}" fill="#000" stroke="${G}"/></g>`;
+    }
+  }
+  function svgFor(key) {
+    const v = VIEWS[key], c = v.c, nq = c.n_qubits, cols = 1 + Math.max(...c.gates.map(g => g.c));
+    const left = 70, top = v.big ? 58 : 46, w = left + cols * v.cw + 40, h = top + (nq - 1) * v.wh + 34;
+    const gy = q => top + q * v.wh, gx = col => left + 20 + col * v.cw + v.cw / 2;
+    let s = `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(v.title)}">`;
+    // block bands
+    const span = {}; c.gates.forEach(g => { const b = span[g.b] || [1e9, -1]; span[g.b] = [Math.min(b[0], g.c), Math.max(b[1], g.c)]; });
+    Object.entries(span).forEach(([b, [a, z]], k) => {
+      const x0 = gx(a) - v.cw / 2 + 1, x1 = gx(z) + v.cw / 2 - 1, name = c.blocks[b].name;
+      if (c.blocks.length > 1 && !/^θ/.test(name)) s += `<g><title>${esc(c.blocks[b].desc)}</title><rect x="${x0}" y="${top - 30}" width="${x1 - x0}" height="${h - top + 22}" fill="${k % 2 ? '#0d0d0d' : '#070707'}"/>` +
+        `<text x="${(x0 + x1) / 2}" y="${top - 16}" fill="${name === 'J' ? A : name === 'K' ? B : css('--text-2')}" font-size="12" text-anchor="middle">${esc(name)}</text></g>`;
+    });
+    for (let q = 0; q < nq; q++) {
+      s += `<line x1="${left}" x2="${w - 16}" y1="${gy(q)}" y2="${gy(q)}" stroke="${LN}" stroke-width="1"/>` +
+           `<text x="${left - 10}" y="${gy(q) + 4}" fill="${css('--text-2')}" font-size="${v.wh > 30 ? 13 : 11}" text-anchor="end">${esc(c.wires[q])}</text>`;
+    }
+    if (key === 'h10') s += `<line x1="${left - 50}" x2="${w - 16}" y1="${(gy(9) + gy(10)) / 2}" y2="${(gy(9) + gy(10)) / 2}" stroke="#1d1d1d" stroke-dasharray="2 4"/>`;
+    for (const g of c.gates) s += glyph(g, gx(g.c), 0, v.wh, v.big, gy);
+    return s + '</svg>';
+  }
+  const legendGlyph = n => {
+    const fake = { n, q: n === 'cx' || n === 'xx_plus_yy' || n === 'cp' ? [0, 1] : n === 'exp' ? [0, 0] : [0], v: 0.1, p: 'θ' };
+    if (n === 'exp') return `<svg width="22" height="16"><rect x="1" y="1" width="20" height="14" rx="3" fill="rgba(92,254,80,0.07)" stroke="${A}"/></svg>`;
+    if (n === 'ry' || n === 'h') return `<svg width="22" height="16"><rect x="1" y="1" width="20" height="14" rx="3" fill="#000" stroke="${n === 'ry' ? A : G}"/></svg>`;
+    return `<svg width="26" height="40">${glyph(fake, 13, 0, 14, false, q => 8 + q * 20)}</svg>`;
+  };
+  let cur = 'heh_abs';
+  function draw(key) {
+    cur = key; const m = META[key];
+    document.getElementById('circ-title').innerHTML = `<span class="sq"></span>${VIEWS[key].title}`;
+    document.getElementById('circ-svg').innerHTML = svgFor(key);
+    document.getElementById('circ-metrics').innerHTML = m.metrics.map(([b, t]) => metric(b, t)).join('');
+    document.getElementById('circ-legend').innerHTML = m.legend.map(([n, t]) => `<span>${legendGlyph(n)}${esc(t)}</span>`).join('');
+    document.getElementById('circ-note').textContent = m.note;
+    document.querySelectorAll('#circ-tabs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === (key === 'h10' ? 'h10' : 'heh')));
+    document.querySelectorAll('#circ-views button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === key));
+    document.getElementById('circ-views').style.visibility = key === 'h10' ? 'hidden' : 'visible';
+  }
+  const mk = (parent, k, label, fn) => { const b = document.createElement('button'); b.textContent = label; b.dataset.k = k; b.onclick = fn; document.getElementById(parent).appendChild(b); };
+  mk('circ-tabs', 'heh', 'HeH⁺ · VQE-UCCSD (level 1)', () => draw('heh_abs'));
+  mk('circ-tabs', 'h10', 'H₁₀ · LUCJ for SQD (level 3)', () => draw('h10'));
+  const vl = document.createElement('span'); vl.className = 'label'; vl.textContent = 'View'; document.getElementById('circ-views').appendChild(vl);
+  mk('circ-views', 'heh_abs', 'Excitations', () => draw('heh_abs'));
+  mk('circ-views', 'heh_gl', 'Gate level', () => draw('heh_gl'));
+  draw('heh_abs');
 })();
 
 // ------------------------------------------------------------------ hero

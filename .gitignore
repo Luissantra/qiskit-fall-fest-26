@@ -10,3 +10,6 @@ qenv/
 qiskit-ibm.json
 web/vendor/
 dist/
+ising/data/*.partial.json
+ising/web/vendor/
+ising/dist/

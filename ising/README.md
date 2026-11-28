@@ -10,7 +10,7 @@ que permiten saber cuándo creerse el resultado mitigado.
 **No se ha usado hardware real.** Todo son simuladores de Qiskit (Aer) y los backends simulados (`FakeKingston`, `FakeKyiv`)
 de `qiskit-ibm-runtime`, con su calibración.
 
-**Todo está en una página interactiva**: [`docs/index.html`](docs/index.html) (carga Plotly y three.js de un CDN).
+**Todo está en una página interactiva**: <https://luissantra.github.io/qiskit-fall-fest-26/ising/> (el archivo es [`docs/ising/index.html`](../docs/ising/index.html) y carga Plotly y three.js de un CDN).
 `python scripts/build_site.py --inline` escribe una versión autocontenida en `dist/index.html` (ejecuta antes `scripts/fetch_vendor.sh`).
 
 | Nivel | Qué | Dónde |

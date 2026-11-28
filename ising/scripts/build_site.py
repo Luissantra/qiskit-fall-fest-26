@@ -1,6 +1,6 @@
-"""Render docs/index.html from data/*.json.
+"""Render the page (../docs/ising/index.html, served by GitHub Pages) from data/*.json.
 
-docs/index.html loads Plotly and three.js from a CDN. With --inline the page goes to
+The page loads Plotly and three.js from a CDN. With --inline the page goes to
 dist/index.html with both libraries embedded (offline demo); run scripts/fetch_vendor.sh first.
 """
 
@@ -61,7 +61,7 @@ def main():
         for tag, f in CDN.items():
             js = (ROOT / "web" / "vendor" / f).read_text().replace("</script>", "<\\/script>")
             html = html.replace(tag, "<script>" + js + "</script>")
-    out = ROOT / ("dist" if inline else "docs") / "index.html"
+    out = (ROOT / "dist" / "index.html") if inline else (ROOT.parent / "docs" / "ising" / "index.html")
     out.parent.mkdir(exist_ok=True)
     out.write_text(html)
     print("wrote", out, f"{out.stat().st_size / 1e6:.1f} MB")

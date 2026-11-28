@@ -2866,7 +2866,7 @@ function surfTraces() {
     type: 'surface', x: R, y: A, z, surfacecolor: e.map(r => r.map(lg)), cmin: CMIN, cmax: CMAX, colorscale: ERR_SCALE,
     colorbar: { title: { text: '|ΔE| kcal/mol', side: 'right', font: { color: css('--text-3'), size: 12 } }, tickvals: [-3, -2, -1, 0, 1],
                 ticktext: ['0.001', '0.01', '0.1', '1', '10'], tickfont: { color: css('--text-2') }, len: 0.6, thickness: 8, outlinewidth: 0, x: 0.98 },
-    customdata: e, hovertemplate: 'r %{x:.3f} Å · θ %{y:.0f}°<br>E − E<sub>min</sub> %{z:.1f} kcal/mol<br>error %{customdata:.3f} kcal/mol<extra></extra>',
+    text: e.map(r => r.map(v => Number.isFinite(v) ? v.toFixed(3) : '–')), hovertemplate: 'r %{x:.3f} Å · θ %{y:.0f}°<br>E − E<sub>min</sub> %{z:.1f} kcal/mol<br>error %{text} kcal/mol<extra></extra>',
     lighting: { ambient: 0.65, diffuse: 0.75, specular: 0.25, roughness: 0.55, fresnel: 0.3 }, lightposition: { x: 1e4, y: -1e4, z: 2e4 },
     contours: { x: { show: true, color: 'rgba(255,255,255,0.06)', width: 1 }, y: { show: true, color: 'rgba(255,255,255,0.06)', width: 1 } },
   }];

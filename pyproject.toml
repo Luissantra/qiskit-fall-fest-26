@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "qpes"
+version = "0.1.0"
+description = "Molecular potential energy surfaces with VQE and SQD (BasQ Qiskit Fall Fest 2026, Challenge 1)"
+requires-python = ">=3.10"
+dependencies = [
+  "numpy", "scipy", "pyscf>=2.6",
+  "qiskit>=2.0", "qiskit-aer", "qiskit-nature>=0.7.2", "qiskit-algorithms",
+  "qiskit-addon-sqd", "ffsim", "plotly>=5",
+]
+
+[project.optional-dependencies]
+hardware = ["qiskit-ibm-runtime"]
+dev = ["pytest"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+filterwarnings = ["ignore::DeprecationWarning", "ignore:.*SparseEfficiency.*", "ignore:.*sparse.*:UserWarning"]
+markers = ["slow: long-running test"]

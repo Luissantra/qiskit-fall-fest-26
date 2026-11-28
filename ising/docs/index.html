@@ -64,7 +64,7 @@
   /* tabs and chips */
   .controls { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 18px; margin: 56px 0 0;
               border-bottom: 1px solid var(--line); }
-  .tabs { display: flex; gap: 28px; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 8px 28px; }
   .tabs button { background: none; border: 0; color: var(--text-2); font: 400 15px var(--font); padding: 12px 0;
                  border-bottom: 2px solid transparent; cursor: pointer; margin-bottom: -1px; }
   .tabs button[aria-pressed="true"] { color: var(--text); border-bottom-color: var(--text); }
@@ -78,8 +78,9 @@
 
   /* grid of panels */
   .grid { display: grid; gap: 1px; background: var(--line); border: 1px solid var(--line); margin-top: 32px; }
+  .grid > *, .side > *, .findings > * { min-width: 0; }
   .g-explorer { grid-template-columns: minmax(0, 2fr) minmax(320px, 1fr); }
-  .g-2 { grid-template-columns: 1fr 1fr; }
+  .g-2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .panel { background: var(--bg); min-width: 0; }
   .panel h3 { font: 400 13px var(--font); color: var(--text-2); margin: 0; padding: 18px 22px 0; display: block; }
   .panel .note { color: var(--text-3); font-size: 13px; padding: 0 22px 18px; margin: 0; }
@@ -89,7 +90,7 @@
   .legend3d { position: absolute; right: 22px; top: 16px; font-size: 12px; color: var(--text-2); display: flex; gap: 14px; align-items: center; pointer-events: none; }
   .bar { width: 120px; height: 6px; background: linear-gradient(90deg, #e76624, #3a3a3a, #338ced); display: inline-block; }
   .plot-s { height: 250px; }
-  .kv { display: grid; grid-template-columns: 1fr auto; gap: 6px 18px; padding: 14px 22px 20px; font-size: 14px; }
+  .kv { display: grid; grid-template-columns: minmax(9em, 1fr) minmax(0, auto); gap: 6px 18px; padding: 14px 22px 20px; font-size: 14px; }
   .kv span:nth-child(odd) { color: var(--text-3); } .kv span:nth-child(even) { text-align: right; font-variant-numeric: tabular-nums; }
   code { font-family: ui-monospace, Menlo, monospace; font-size: 13px; color: var(--text); background: var(--raise); padding: 1px 6px; border-radius: 3px; }
   .cmds { display: grid; gap: 1px; background: var(--line); border: 1px solid var(--line); margin-top: 32px; }
@@ -129,7 +130,7 @@
   footer { border-top: 1px solid var(--line); padding: 40px 0 60px; color: var(--text-3); font-size: 13px; margin-top: 100px; }
 
   @media (max-width: 1100px) {
-    .g-explorer, .g-2, .findings { grid-template-columns: 1fr; }
+    .g-explorer, .g-2, .findings { grid-template-columns: minmax(0, 1fr); }
     .metrics { grid-template-columns: repeat(2, 1fr); } .steps { grid-template-columns: 1fr 1fr; }
     nav ul { display: none; } .wrap { padding: 0 22px; }
   }
@@ -345,7 +346,7 @@ const CFG = { displaylogo: false, responsive: true, modeBarButtonsToRemove: ['to
 const AX = (t, o = {}) => ({ title: { text: t, font: { size: 12, color: css('--text-3') } }, gridcolor: '#161616', linecolor: '#2a2a2a',
                   zeroline: false, tickfont: { color: css('--text-2') }, ticks: '', automargin: true, ...o });
 const BASE = { paper_bgcolor: 'rgba(0,0,0,0)', plot_bgcolor: 'rgba(0,0,0,0)', font: FONT, margin: { l: 64, r: 24, t: 40, b: 52 },
-               legend: { orientation: 'h', x: 0, y: 1.14, font: { color: css('--text-2') } }, hoverlabel: { font: { family: css('--font') } } };
+               legend: { orientation: 'h', x: 0, xanchor: 'left', y: 1.02, yanchor: 'bottom', font: { color: css('--text-2') } }, hoverlabel: { font: { family: css('--font') } } };
 const L = (o) => ({ ...BASE, ...o });
 const metric = (b, s) => `<div class="metric"><b>${b}</b><span>${s}</span></div>`;
 const fmt = (x, d = 0) => x == null ? '–' : x.toLocaleString('es', { maximumFractionDigits: d, minimumFractionDigits: d });
@@ -362,7 +363,11 @@ function tabs(id, items, cur, on) {
     el.appendChild(b);
   });
 }
-const plot = (id, data, layout) => Plotly.react(id, data, layout, CFG);
+// Plotly measures (and caches) legend text widths when it first draws: wait for the web font, or legend items overlap.
+const FONTS_READY = document.fonts ? Promise.race([Promise.all(['300', '400', '500'].map(w => document.fonts.load(`${w} 12px Poppins`))).catch(() => null),
+                                                   new Promise(r => setTimeout(r, 3000))]) : Promise.resolve();
+const plot = (id, data, layout) => FONTS_READY.then(() => Plotly.react(id, data, layout, CFG));
+const relayout = (id, upd) => FONTS_READY.then(() => Plotly.relayout(id, upd));
 const range = n => Array.from({ length: n }, (_, i) => i);
 
 // ------------------------------------------------------------------ 3D scene (three.js, minimal orbit)
@@ -458,8 +463,8 @@ function drawDynFrame() {
   setArrows(dynState()[dyn.k]);
   document.getElementById('chain-t').textContent = `t = ${tB[dyn.k].toFixed(1)} / J`;
   const t = tB[dyn.k];
-  Plotly.relayout('dyn-mz', { shapes: [{ type: 'line', x0: t, x1: t, yref: 'paper', y0: 0, y1: 1, line: { color: C.zne, width: 1 } }] });
-  Plotly.relayout('dyn-s', { shapes: [{ type: 'line', x0: t, x1: t, yref: 'paper', y0: 0, y1: 1, line: { color: C.zne, width: 1 } }] });
+  relayout('dyn-mz', { shapes: [{ type: 'line', x0: t, x1: t, yref: 'paper', y0: 0, y1: 1, line: { color: C.zne, width: 1 } }] });
+  relayout('dyn-s', { shapes: [{ type: 'line', x0: t, x1: t, yref: 'paper', y0: 0, y1: 1, line: { color: C.zne, width: 1 } }] });
 }
 function drawDyn() {
   const d = D.by_h[dyn.h], t = D.t, h = +dyn.h, loc = dyn.q === 'local';
@@ -518,12 +523,12 @@ function drawTrot() {
     tr2.push({ x: r.map(x => x.gates_2q), y: r.map(x => Math.max(x[trm], 1e-15)), mode: 'lines+markers', name: ON[o], line: { color: OC[o], width: 2 }, marker: { size: 5 },
                hovertemplate: '%{x} CZ<br>%{y:.2e}<extra></extra>' });
   }
-  plot('trot-steps', tr1, L({ legend: { ...BASE.legend, y: 1.2 }, xaxis: AX('pasos de Trotter (t = 5 fijo)', { type: 'log' }), yaxis: AX(lab, { type: 'log', exponentformat: 'power' }) }));
-  plot('trot-gates', tr2, L({ legend: { ...BASE.legend, y: 1.2 }, xaxis: AX('puertas CZ en la cadena de 12 qubits', { type: 'log' }), yaxis: AX(lab, { type: 'log', exponentformat: 'power' }),
+  plot('trot-steps', tr1, L({ legend: BASE.legend, xaxis: AX('pasos de Trotter (t = 5 fijo)', { type: 'log' }), yaxis: AX(lab, { type: 'log', exponentformat: 'power' }) }));
+  plot('trot-gates', tr2, L({ legend: BASE.legend, xaxis: AX('puertas CZ en la cadena de 12 qubits', { type: 'log' }), yaxis: AX(lab, { type: 'log', exponentformat: 'power' }),
     shapes: [{ type: 'rect', xref: 'x', yref: 'paper', x0: 300, x1: 1000, y0: 0, y1: 1, fillcolor: 'rgba(92,254,80,.05)', line: { width: 0 } }],
-    annotations: [{ x: Math.log10(550), y: 1, yref: 'paper', text: 'lo que admite un Heron hoy', showarrow: false, font: { color: css('--text-3'), size: 11 }, yanchor: 'bottom' }] }));
+    annotations: [{ x: Math.log10(550), yref: 'paper', text: 'lo que admite<br>un Heron hoy', showarrow: false, font: { color: css('--text-3'), size: 11 }, yanchor: 'top', y: 0.99 }] }));
 }
-tabs('metric-tabs', [['err_cnn', '⟨Z_i Z_i+1⟩'], ['err_mz', '⟨Z⟩'], ['infidelity', 'estado (infidelidad)']], trm, k => { trm = k; drawTrot(); });
+tabs('metric-tabs', [['err_cnn', '⟨ZᵢZᵢ₊₁⟩'], ['err_mz', '⟨Z⟩'], ['infidelity', 'estado (infidelidad)']], trm, k => { trm = k; drawTrot(); });
 drawTrot();
 (() => {
   const t = TR.targets, b = TR.cheapest;
@@ -568,13 +573,13 @@ function drawNoise() {
     marker: { color, size: 7, symbol: sym }, error_y: err ? { array: R.map(r => r[key].err ? r[key].err[f === 'mz' ? 0 : 1] : 0), color, thickness: 1, width: 0 } : undefined,
     hovertemplate: `${name}<br>t %{x:.2f}<br>%{y:.3f}<extra></extra>` });
   for (const [id, f] of [['n-cnn', 'cnn'], ['n-mz', 'mz']]) {
-    plot(id, [{ x: ex.t, y: ex[f], name: 'exacta', mode: 'lines', line: { color: C.exact, width: 1.5 }, hoverinfo: 'skip' },
+    const done = plot(id, [{ x: ex.t, y: ex[f], name: 'exacta', mode: 'lines', line: { color: C.exact, width: 1.5 }, hoverinfo: 'skip' },
               series('trotter', f, 'Trotter sin ruido', C.trot, 'circle-open', false),
               series('raw', f, 'ruidoso', C.raw, 'circle', true),
               series('trex', f, 'TREX', C.trex, 'diamond', true),
               series('zne_' + zm, f, 'TREX + ZNE', C.zne, 'square', true)],
          L({ xaxis: AX('t · J  (dt = ' + CH.dt + ', Strang)'), yaxis: AX('') }));
-    document.getElementById(id).on('plotly_click', e => { znePick = e.points[0].pointIndex; drawZne(); });
+    done.then(gd => { gd.removeAllListeners?.('plotly_click'); gd.on('plotly_click', e => { znePick = e.points[0].pointIndex; drawZne(); }); });
   }
   drawZne();
 }
@@ -624,7 +629,7 @@ if (BUD) {
     tr.push({ x, y: r.map(v => Math.abs(v.noisy_cnn - v.trotter_cnn)), legendgroup: o, mode: 'lines', name: 'del ruido', line: { color: OC[o], width: 1, dash: 'dash' }, showlegend: o === '1',
               hovertemplate: '%{x} pasos<br>sesgo del ruido %{y:.3f}<extra></extra>' });
   }
-  plot('n-budget', tr, L({ legend: { ...BASE.legend, y: 1.25 }, xaxis: AX('pasos de Trotter hasta t = ' + BUD.T), yaxis: AX('|⟨ZZ⟩ − exacto|', { type: 'log', exponentformat: 'power' }) }));
+  plot('n-budget', tr, L({ legend: BASE.legend, xaxis: AX('pasos de Trotter hasta t = ' + BUD.T), yaxis: AX('|⟨ZZ⟩ − exacto|', { type: 'log', exponentformat: 'power' }) }));
   document.getElementById('bud-T').textContent = BUD.T;
   const cross = o => BUD.orders[o].find(v => Math.abs(v.noisy_cnn - v.trotter_cnn) >= Math.abs(v.trotter_cnn - ex) && v.steps > 2);
   const c2 = cross('2'), c1 = cross('1'), r4 = BUD.orders['4'];
@@ -689,7 +694,7 @@ function drawHex() {
   document.getElementById('flo-kv').innerHTML = [['θ<sub>h</sub>', (m.theta / Math.PI).toFixed(3) + 'π'], ['vista', fl.view === 'ideal' ? 'sin ruido (referencia, truncación 10⁻³)' : 'ruidosa, sin mitigar'],
     ['⟨M<sub>z</sub>⟩ en la vista', mean.toFixed(3)], ['⟨Z<sub>62</sub>⟩', vals[MAPS.qubit].toFixed(3)], ['qubits en el cono de Z<sub>62</sub>', cone.size + ' / 127'],
     ['puertas RZZ hasta aquí', fl.k * (DEV ? DEV.kyiv.edges.length : 144)]].map(([a, b]) => `<span>${a}</span><span>${b}</span>`).join('');
-  if (ZQ) { const t = fl.k; Plotly.relayout('flo-depth', { shapes: [{ type: 'line', x0: t, x1: t, yref: 'paper', y0: 0, y1: 1, line: { color: C.zne, width: 1 } }] }); }
+  if (ZQ) { const t = fl.k; relayout('flo-depth', { shapes: [{ type: 'line', x0: t, x1: t, yref: 'paper', y0: 0, y1: 1, line: { color: C.zne, width: 1 } }] }); }
 }
 function zRowFor(theta) { let b = 0; ZQ.rows.forEach((r, i) => { if (Math.abs(r.theta - theta) < Math.abs(ZQ.rows[b].theta - theta)) b = i; }); return ZQ.rows[b]; }
 function drawDepth() {
@@ -700,7 +705,7 @@ function drawDepth() {
     { x: s, y: lo, mode: 'lines', name: 'ref. truncación 10⁻³', line: { color: C.exact, width: 1, dash: 'dot' } },
     { x: s, y: r.pea.raw, mode: 'markers', name: 'ruidoso', marker: { color: C.raw, size: 5 } },
     { x: s, y: r.pea.zne_exponential, error_y: { array: r.pea.zne_exponential_err, color: C.zne, thickness: 1, width: 0 }, mode: 'markers', name: 'ZNE-PEA', marker: { color: C.zne, size: 6, symbol: 'square' } }],
-    L({ margin: { l: 48, r: 16, t: 30, b: 36 }, legend: { ...BASE.legend, y: 1.25, font: { size: 11, color: css('--text-2') } }, xaxis: AX('paso'), yaxis: AX('', { range: [-0.25, 1.15] }) }));
+    L({ margin: { l: 48, r: 16, t: 30, b: 36 }, legend: { ...BASE.legend, font: { size: 11, color: css('--text-2') } }, xaxis: AX('paso'), yaxis: AX('', { range: [-0.25, 1.15] }) }));
   drawHex();
 }
 if (MAPS) {
@@ -722,20 +727,20 @@ function drawScan() {
   const S = (k, src, name, color, sym) => ({ x: th, y: D3.rows.map(r => r[src][k][d]), error_y: { array: D3.rows.map(r => Math.min(0.5, (r[src][k + '_err'] || [])[d] || 0)), color, thickness: 1, width: 0 },
     mode: 'markers', name, marker: { color, size: 8, symbol: sym }, hovertemplate: `${name}<br>θ %{x:.3f}π<br>%{y:.3f}<extra></extra>` });
   const tr = [{ x: th, y: ref, mode: 'lines', name: d <= 5 ? 'exacta (sin truncar)' : 'referencia', line: { color: C.exact, width: 2 } },
-    { x: th, y: refLo, mode: 'lines', name: 'ref. más truncada', line: { color: C.exact, width: 1, dash: 'dot' }, hoverinfo: 'skip' },
+    { x: th, y: refLo, mode: 'lines', name: 'ref. ε = 10⁻³', line: { color: C.exact, width: 1, dash: 'dot' }, hoverinfo: 'skip' },
     S('raw', 'pea', 'ruidoso', C.raw, 'circle'), S('trex', 'pea', 'TREX', C.trex, 'diamond'),
     S('zne_exponential', 'fold', 'ZNE plegado', C.fold, 'triangle-up'), S('zne_exponential', 'pea', 'ZNE-PEA', C.zne, 'square')];
   if (CHK && fl.obs === 'z' && d === 5) tr.push({ x: CHK.mps.filter(m => m.chi === 128).map(m => m.theta / Math.PI), y: CHK.mps.filter(m => m.chi === 128).map(m => m.value),
     mode: 'markers', name: 'MPS χ = 128', marker: { color: '#fff', size: 12, symbol: 'x-thin', line: { color: '#fff', width: 2 } } });
-  plot('flo-scan', tr, L({ legend: { ...BASE.legend, y: 1.2 }, xaxis: AX('θ<sub>h</sub> / π'), yaxis: AX('', { range: [-0.2, 1.1] }) }));
+  plot('flo-scan', tr, L({ legend: BASE.legend, xaxis: AX('θ<sub>h</sub> / π'), yaxis: AX('', { range: [-0.2, 1.1] }) }));
   const E = (src, k) => D3.rows.map((r, i) => { const v = Math.abs(r[src][k][d] - ref[i]); return v > 1e-9 ? v : null; });
   plot('flo-err', [
-    { x: th, y: D3.rows.map((r, i) => Math.abs(refLo[i] - ref[i])), name: 'incertidumbre de la referencia', mode: 'lines', fill: 'tozeroy', line: { color: '#444', width: 0 }, fillcolor: 'rgba(255,255,255,.08)' },
+    { x: th, y: D3.rows.map((r, i) => Math.abs(refLo[i] - ref[i])), name: 'incert. de la ref.', mode: 'lines', fill: 'tozeroy', line: { color: '#444', width: 0 }, fillcolor: 'rgba(255,255,255,.08)' },
     { x: th, y: E('pea', 'raw'), name: 'ruidoso', mode: 'lines+markers', line: { color: C.raw }, marker: { size: 5 } },
     { x: th, y: E('pea', 'trex'), name: 'TREX', mode: 'lines+markers', line: { color: C.trex }, marker: { size: 5 } },
     { x: th, y: E('fold', 'zne_exponential'), name: 'ZNE plegado', mode: 'lines+markers', line: { color: C.fold }, marker: { size: 5 } },
     { x: th, y: E('pea', 'zne_exponential'), name: 'ZNE-PEA', mode: 'lines+markers', line: { color: C.zne }, marker: { size: 5 } }],
-    L({ legend: { ...BASE.legend, y: 1.2 }, xaxis: AX('θ<sub>h</sub> / π'), yaxis: AX('|valor − referencia|', { type: 'log', exponentformat: 'power', range: [-4, 0] }) }));
+    L({ legend: BASE.legend, xaxis: AX('θ<sub>h</sub> / π'), yaxis: AX('|valor − referencia|', { type: 'log', exponentformat: 'power', range: [-4, 0] }) }));
 }
 if (ZQ) {
   tabs('depth-tabs', [[5, '5 pasos'], [10, '10 pasos'], [20, '20 pasos']], fl.depth, k => { fl.depth = +k; drawScan(); });
@@ -771,7 +776,7 @@ if (ZQ) {
     { x: range(21), y: rr.noisy.terms, mode: 'lines+markers', name: 'con ruido, truncación 3·10⁻⁵', line: { color: C.raw } },
     { x: range(6), y: rr.exact.terms, mode: 'lines+markers', name: 'exacta, sin truncar', line: { color: C.zne } }],
     L({ xaxis: AX('pasos (θ<sub>h</sub> = π/4)'), yaxis: AX('términos', { type: 'log', exponentformat: 'power' }) }));
-  plot('chk-conv', [10, 20].map((d, j) => ({ x: ZQ.rows.map(r => r.theta / Math.PI), y: ZQ.rows.map(r => Math.abs(r.ref['0.001'].value[d] - r.ref['0.0001'].value[d])), mode: 'lines+markers',
+  plot('chk-conv', [10, 20].map((d, j) => ({ x: ZQ.rows.map(r => r.theta / Math.PI), y: ZQ.rows.map(r => { const v = Math.abs(r.ref['0.001'].value[d] - r.ref['0.0001'].value[d]); return v > 1e-9 ? v : null; }), mode: 'lines+markers',
     name: `${d} pasos`, line: { color: j ? C.down : C.up } })), L({ xaxis: AX('θ<sub>h</sub> / π'), yaxis: AX('|ref(10⁻³) − ref(10⁻⁴)|', { type: 'log', exponentformat: 'power' }) }));
   const cv = ZQ.rows.map(r => ({ th: r.theta / Math.PI, d: Math.abs(r.ref['0.001'].value[20] - r.ref['0.0001'].value[20]), v: r.ref['0.0001'].value[20] })), mx = cv.reduce((a, b) => b.d > a.d ? b : a);
   document.getElementById('conv-note').innerHTML = `La diferencia entre dos truncaciones es la barra de error de la referencia profunda. A 20 pasos llega como mucho a ${fmt(mx.d, 3)} (θ<sub>h</sub> ≈ ${mx.th.toFixed(2)}π, donde ⟨Z<sub>62</sub>⟩ ≈ ${fmt(mx.v, 2)}):

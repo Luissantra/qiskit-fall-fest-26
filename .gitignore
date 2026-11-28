@@ -11,3 +11,5 @@ qiskit-ibm.json
 ising/data/*.partial.json
 __pycache__/
 *.egg-info/
+ising/web/vendor/
+ising/dist/

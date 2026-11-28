@@ -67,7 +67,8 @@ def main():
     cd = chain.read_text().replace("NaN", "null") if chain.exists() else "null"
     opt = lambda n: (ROOT / "data" / n).read_text().replace("NaN", "null") if (ROOT / "data" / n).exists() else "null"
     render("site.template.html", "index.html", SURFACE=json.dumps(surface).replace("NaN", "null"),
-           HEH=heh, RESOURCES=resources, NOISY=nd, CHAIN=cd, SQD=opt("sqd_h10.json"), DIMSCAN=opt("sqd_h10_dimscan.json"))
+           HEH=heh, RESOURCES=resources, NOISY=nd, CHAIN=cd, SQD=opt("sqd_h10.json"), DIMSCAN=opt("sqd_h10_dimscan.json"),
+           CIRCUITS=opt("circuits.json"))
 
 
 if __name__ == "__main__":

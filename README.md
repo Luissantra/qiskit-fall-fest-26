@@ -148,6 +148,19 @@ Errors in mHa against FCI; negative means below the exact energy (non-variationa
    "CISD-like" ranking (by excitation level from HF) is competitive, so the quantum
    advantage of SQD has to be shown against such a baseline, not against random.
 
+## The circuits
+
+`python scripts/export_circuits.py` exports the circuits the pipeline builds, with
+their optimised parameters, to `data/circuits.json`; the site draws them as SVG.
+
+* **HeH⁺ / STO-3G, VQE-UCCSD (level 1)**: 4 qubits (Jordan-Wigner), a Hartree-Fock state
+  and 3 excitation operators (two singles, one double). Compiled to CX and rotations it has
+  22 CX and depth 27.
+* **H₁₀ / STO-3G, LUCJ (level 3)**: 20 qubits, Hartree-Fock, then two layers of
+  orbital rotation K, diagonal Coulomb evolution J and K†, then a final orbital rotation:
+  450 Givens rotations and 56 controlled phases, with interactions only between
+  neighbouring orbitals.
+
 ## How it works
 
 ```

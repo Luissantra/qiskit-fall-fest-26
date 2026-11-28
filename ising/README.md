@@ -100,7 +100,7 @@ aprendido que tiene un 10 % de error por puerta. Hay 10.000 disparos por punto.
 
 * **A 5 pasos funciona.** El error medio de ⟨Z<sub>62</sub>⟩ frente a la solución exacta pasa de 0,167 sin mitigar a 0,007 con ZNE-PEA (0,010 plegando).
 * **Magnetización de los 127 qubits a 5 pasos**, exacta sin truncar: con θ<sub>h</sub> = π/4, ⟨M<sub>z</sub>⟩ = 0,443 exacta, 0,277 sin mitigar y 0,418 con ZNE-PEA.
-  ZNE reduce el error unas 6 veces en todo el barrido de θ<sub>h</sub>, pero deja un sesgo residual de ~0,02–0,04 hacia abajo.
+  ZNE reduce el error entre 3 y 6 veces en todo el barrido de θ<sub>h</sub>, pero deja un sesgo residual de 0,01–0,04, siempre por debajo del valor exacto.
 * **A 20 pasos la señal ruidosa cae a ~0,09.** ZNE la devuelve centrada en el valor correcto, pero con barras de ±0,15, frente a ±0,03 a 5 pasos.
   Donde la señal ruidosa baja de ~0,02, el ajuste exponencial se vuelve inestable. Ahí no hay mitigación que valga.
 * **Sesgos opuestos.** A 20 pasos, PEA queda ~0,06 por encima de la referencia y el plegado ~0,06 por debajo. Esto da una prueba de consistencia

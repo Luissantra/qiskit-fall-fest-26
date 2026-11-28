@@ -251,7 +251,7 @@
   <div class="findings">
     <div class="finding"><div class="n">Hallazgo 4</div><h4 id="f4-h"></h4><p id="f4"></p></div>
     <div class="finding"><div class="n">Hallazgo 5</div><h4>TREX corrige la lectura, no las puertas</h4><p id="f5"></p></div>
-    <div class="finding"><div class="n">Hallazgo 6</div><h4>DD solo ayuda contra errores coherentes</h4><p id="f6"></p></div>
+    <div class="finding"><div class="n">Hallazgo 6</div><h4>DD no aporta en esta cadena</h4><p id="f6"></p></div>
   </div>
 </div></section>
 
@@ -614,18 +614,22 @@ if (CH) {
 if (BUD) {
   const ex = BUD.exact_cnn, tr = [];
   for (const o of ['1', '2', '4']) {
-    const r = BUD.orders[o];
-    tr.push({ x: r.map(x => x.steps), y: r.map(x => Math.abs(x.noisy_cnn - ex)), error_y: { array: r.map(x => x.noisy_err), color: OC[o], thickness: 1, width: 0 },
-              mode: 'lines+markers', name: ON[o] + ' · ruidoso', line: { color: OC[o], width: 2 }, marker: { size: 6 }, customdata: r.map(x => x.gates_2q),
-              hovertemplate: '%{x} pasos · %{customdata} CZ<br>|error| %{y:.3f}<extra></extra>' });
-    tr.push({ x: r.map(x => x.steps), y: r.map(x => Math.abs(x.trotter_cnn - ex)), mode: 'lines', name: ON[o] + ' · solo Trotter', line: { color: OC[o], width: 1, dash: 'dot' }, showlegend: o === '1', hoverinfo: 'skip' });
+    const r = BUD.orders[o], x = r.map(v => v.steps), cd = r.map(v => v.gates_2q);
+    tr.push({ x, y: r.map(v => Math.abs(v.noisy_cnn - ex)), error_y: { array: r.map(v => v.noisy_err), color: OC[o], thickness: 1, width: 0 }, legendgroup: o,
+              mode: 'lines+markers', name: ON[o] + ' · total', line: { color: OC[o], width: 2 }, marker: { size: 6 }, customdata: cd,
+              hovertemplate: '%{x} pasos · %{customdata} CZ<br>error total %{y:.3f}<extra></extra>' });
+    tr.push({ x, y: r.map(v => Math.abs(v.trotter_cnn - ex)), legendgroup: o, mode: 'lines', name: 'de Trotter', line: { color: OC[o], width: 1, dash: 'dot' }, showlegend: o === '1',
+              hovertemplate: '%{x} pasos<br>error de Trotter %{y:.3f}<extra></extra>' });
+    tr.push({ x, y: r.map(v => Math.abs(v.noisy_cnn - v.trotter_cnn)), legendgroup: o, mode: 'lines', name: 'del ruido', line: { color: OC[o], width: 1, dash: 'dash' }, showlegend: o === '1',
+              hovertemplate: '%{x} pasos<br>sesgo del ruido %{y:.3f}<extra></extra>' });
   }
   plot('n-budget', tr, L({ legend: { ...BASE.legend, y: 1.25 }, xaxis: AX('pasos de Trotter hasta t = ' + BUD.T), yaxis: AX('|⟨ZZ⟩ − exacto|', { type: 'log', exponentformat: 'power' }) }));
   document.getElementById('bud-T').textContent = BUD.T;
-  const best = o => BUD.orders[o].reduce((a, b) => Math.abs(b.noisy_cnn - ex) < Math.abs(a.noisy_cnn - ex) ? b : a);
-  const b1 = best('1'), b2 = best('2');
-  document.getElementById('bud-text').innerHTML = `El óptimo con ruido está en ${b2.steps} pasos para Strang (${b2.gates_2q} CZ, error ${fmt(Math.abs(b2.noisy_cnn - ex), 3)}) y en ${b1.steps} para Lie-Trotter.
-    A partir de ahí añadir pasos empeora el resultado: el error de Trotter que se gana es menor que el ruido que se paga. El orden 4 nunca llega a su régimen útil.`;
+  const cross = o => BUD.orders[o].find(v => Math.abs(v.noisy_cnn - v.trotter_cnn) >= Math.abs(v.trotter_cnn - ex) && v.steps > 2);
+  const c2 = cross('2'), c1 = cross('1'), r4 = BUD.orders['4'];
+  document.getElementById('bud-text').innerHTML = `Las líneas finas separan las dos fuentes. Con Strang, el error de Trotter cae por debajo del sesgo del ruido en ${c2.steps} pasos (${c2.gates_2q} CZ, ambos ≈ ${fmt(Math.abs(c2.trotter_cnn - ex), 2)});
+    con Lie-Trotter, en ${c1 ? c1.steps : '–'}. A partir de ahí cada paso extra empeora el resultado. El mínimo tan profundo de Strang en 6 pasos es una casualidad: allí el error de Trotter y el del ruido tienen signo opuesto y se cancelan, y no conviene contar con ello.
+    El orden 4 paga 5 capas de CZ por paso y su sesgo de ruido llega a ${fmt(Math.abs(r4[r4.length - 1].noisy_cnn - r4[r4.length - 1].trotter_cnn), 2)} con solo ${r4.length} pasos.`;
 }
 if (DD) {
   const keys = [['markov_none', 'Ruido del dispositivo · sin DD'], ['markov_XX', 'Ruido del dispositivo · DD X–X'], ['coherent_none', '+ desintonía coherente · sin DD'], ['coherent_XX', '+ desintonía coherente · DD X–X']];
@@ -634,8 +638,10 @@ if (DD) {
   document.getElementById('dd-table').innerHTML = h;
   const r = DD.rows[DD.rows.length - 1];
   document.getElementById('dd-note').innerHTML = `Los qubits pasan un ${fmt(100 * r.idle_fraction, 0)} % del circuito (${fmt(r.duration_us, 1)} µs) esperando. La desintonía coherente añadida es de 20–60 kHz por qubit, cuasiestática, como en un dispositivo real.`;
-  document.getElementById('f6').innerHTML = `El ruido de Aer en los tiempos muertos es T1/T2 markoviano, y un eco no puede deshacerlo: con DD el error no mejora. Al añadir una desintonía coherente
-    (la que tienen los dispositivos reales, junto con la diafonía ZZ) el eco X–X sí la cancela. DD hay que probarlo en el hardware; un simulador markoviano no puede justificarlo.`;
+  const d8 = DD.rows[0], d16 = DD.rows[DD.rows.length - 1], e = (r, k) => Math.abs(r[k].cnn - r.trotter_cnn);
+  document.getElementById('f6').innerHTML = `Con el ruido markoviano de Aer (T1/T2) un eco no puede deshacer nada, y aquí DD no mejora: ${fmt(e(d16, 'markov_none'), 3)} sin DD frente a ${fmt(e(d16, 'markov_XX'), 3)} con DD en el paso ${d16.step}.
+    Tampoco la desintonía coherente añadida cambia el resultado de forma medible (${fmt(e(d16, 'coherent_none'), 3)}): los huecos de esta cadena son demasiado cortos para que acumule fase.
+    Conclusión honesta: en un circuito tan compacto DD no aporta, y un simulador markoviano no sirve para justificarlo. Hay que medirlo en el dispositivo, donde la diafonía ZZ sí es coherente.`;
 }
 if (CH && DEV) {
   const c = DEV.kingston.coords, E = DEV.kingston.edges, line = CH.device.layout, ro = DEV.kingston.readout;

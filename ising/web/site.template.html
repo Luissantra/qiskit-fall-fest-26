@@ -31,6 +31,9 @@
   nav .wrap { display: flex; align-items: center; justify-content: space-between; height: 64px; }
   .brand { font-size: 20px; letter-spacing: -.5px; }
   .brand span { color: var(--text-3); }
+  nav .xsite { margin-left: 28px; font-size: 14px; color: var(--accent); text-decoration: none; white-space: nowrap; }
+  nav .xsite:hover, nav .xsite:focus-visible { text-decoration: underline; }
+  @media (max-width: 520px) { .brand span { display: none; } }
   nav ul { display: flex; gap: 28px; list-style: none; margin: 0; padding: 0; font-size: 14px; }
   nav li a { text-decoration: none; color: var(--text-2); transition: color .2s; }
   nav li a:hover, nav li a:focus-visible { color: var(--text); }
@@ -64,7 +67,7 @@
   /* tabs and chips */
   .controls { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 18px; margin: 56px 0 0;
               border-bottom: 1px solid var(--line); }
-  .tabs { display: flex; gap: 28px; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 8px 28px; }
   .tabs button { background: none; border: 0; color: var(--text-2); font: 400 15px var(--font); padding: 12px 0;
                  border-bottom: 2px solid transparent; cursor: pointer; margin-bottom: -1px; }
   .tabs button[aria-pressed="true"] { color: var(--text); border-bottom-color: var(--text); }
@@ -78,8 +81,9 @@
 
   /* grid of panels */
   .grid { display: grid; gap: 1px; background: var(--line); border: 1px solid var(--line); margin-top: 32px; }
+  .grid > *, .side > *, .findings > * { min-width: 0; }
   .g-explorer { grid-template-columns: minmax(0, 2fr) minmax(320px, 1fr); }
-  .g-2 { grid-template-columns: 1fr 1fr; }
+  .g-2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .panel { background: var(--bg); min-width: 0; }
   .panel h3 { font: 400 13px var(--font); color: var(--text-2); margin: 0; padding: 18px 22px 0; display: block; }
   .panel .note { color: var(--text-3); font-size: 13px; padding: 0 22px 18px; margin: 0; }
@@ -89,7 +93,7 @@
   .legend3d { position: absolute; right: 22px; top: 16px; font-size: 12px; color: var(--text-2); display: flex; gap: 14px; align-items: center; pointer-events: none; }
   .bar { width: 120px; height: 6px; background: linear-gradient(90deg, #e76624, #3a3a3a, #338ced); display: inline-block; }
   .plot-s { height: 250px; }
-  .kv { display: grid; grid-template-columns: 1fr auto; gap: 6px 18px; padding: 14px 22px 20px; font-size: 14px; }
+  .kv { display: grid; grid-template-columns: minmax(9em, 1fr) minmax(0, auto); gap: 6px 18px; padding: 14px 22px 20px; font-size: 14px; }
   .kv span:nth-child(odd) { color: var(--text-3); } .kv span:nth-child(even) { text-align: right; font-variant-numeric: tabular-nums; }
   code { font-family: ui-monospace, Menlo, monospace; font-size: 13px; color: var(--text); background: var(--raise); padding: 1px 6px; border-radius: 3px; }
   .cmds { display: grid; gap: 1px; background: var(--line); border: 1px solid var(--line); margin-top: 32px; }
@@ -105,6 +109,7 @@
   .ok { color: var(--accent); } .bad { color: var(--beh2); }
   .tbl-wrap { overflow-x: auto; }
   .tbl-wrap td:nth-child(2), .tbl-wrap th:nth-child(2) { text-align: left; }
+  #chk-table td, #chk-table th { white-space: normal; padding: 9px 14px; } #chk-table td:nth-child(3) { white-space: nowrap; }
 
   /* findings */
   .findings { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: var(--line); border: 1px solid var(--line); margin-top: 32px; }
@@ -128,7 +133,7 @@
   footer { border-top: 1px solid var(--line); padding: 40px 0 60px; color: var(--text-3); font-size: 13px; margin-top: 100px; }
 
   @media (max-width: 1100px) {
-    .g-explorer, .g-2, .findings { grid-template-columns: 1fr; }
+    .g-explorer, .g-2, .findings { grid-template-columns: minmax(0, 1fr); }
     .metrics { grid-template-columns: repeat(2, 1fr); } .steps { grid-template-columns: 1fr 1fr; }
     nav ul { display: none; } .wrap { padding: 0 22px; }
   }
@@ -148,6 +153,7 @@
     <li><a href="#confianza">Confianza</a></li>
     <li><a href="#metodo">Método</a></li>
   </ul>
+  <a class="xsite" href="../">Química cuántica →</a>
 </div></nav>
 
 <header class="hero"><div class="wrap">
@@ -251,7 +257,7 @@
   <div class="findings">
     <div class="finding"><div class="n">Hallazgo 4</div><h4 id="f4-h"></h4><p id="f4"></p></div>
     <div class="finding"><div class="n">Hallazgo 5</div><h4>TREX corrige la lectura, no las puertas</h4><p id="f5"></p></div>
-    <div class="finding"><div class="n">Hallazgo 6</div><h4>DD solo ayuda contra errores coherentes</h4><p id="f6"></p></div>
+    <div class="finding"><div class="n">Hallazgo 6</div><h4>DD no aporta en esta cadena</h4><p id="f6"></p></div>
   </div>
 </div></section>
 
@@ -269,7 +275,7 @@
       <div id="hex3d" class="view3d" style="height:620px" role="img" aria-label="Retícula heavy-hex de 127 qubits"><div class="legend3d"><span>⟨Z⟩ −1</span><span class="bar"></span><span>+1</span></div><div class="hint">Altura y color: ⟨Z<sub>q</sub>⟩ · anillo verde: cono de luz de Z<sub>62</sub></div></div>
       <div class="player">
         <button id="hex-play" class="play" aria-label="Reproducir" aria-pressed="false">▶</button>
-        <input id="hex-slider" type="range" min="0" max="20" step="1" value="0" aria-label="Paso Floquet">
+        <input id="hex-slider" type="range" min="0" max="20" step="1" value="5" aria-label="Paso Floquet">
         <span id="hex-step" class="rlabel"></span>
       </div>
     </div>
@@ -291,7 +297,7 @@
   <div class="findings">
     <div class="finding"><div class="n">Hallazgo 7</div><h4 id="f7-h"></h4><p id="f7"></p></div>
     <div class="finding"><div class="n">Hallazgo 8</div><h4 id="f8-h"></h4><p id="f8"></p></div>
-    <div class="finding"><div class="n">Hallazgo 9</div><h4>El plegado amplifica demasiado</h4><p id="f9"></p></div>
+    <div class="finding"><div class="n">Hallazgo 9</div><h4>Dos amplificaciones, sesgos opuestos</h4><p id="f9"></p></div>
   </div>
 </div></section>
 
@@ -302,14 +308,14 @@
   <p class="lead">Con 127 qubits no hay diagonalización posible. La referencia es propagación de Paulis en la imagen de Heisenberg: se arrastra el observable
     hacia atrás por el circuito. Las RZZ(−π/2) son Clifford y no ramifican; solo lo hacen las patadas RX. Estas son las comprobaciones que la sostienen.</p>
   <div class="grid g-2">
-    <div class="panel tbl-wrap"><h3>Cuatro comprobaciones independientes</h3><table id="chk-table"></table></div>
+    <div class="panel tbl-wrap"><h3>Comprobaciones independientes de la propagación de Paulis</h3><table id="chk-table"></table></div>
     <div class="panel"><h3>Términos de Pauli que hay que seguir para ⟨Z<sub>62</sub>⟩ (log)</h3><div class="plot" id="chk-terms"></div>
       <p class="note">Sin ruido, los términos se disparan con la profundidad y hay que truncar. El ruido los amortigua: cuanto más pesado el término, más rápido muere.</p></div>
   </div>
   <div class="grid g-2">
-    <div class="panel"><h3>MPS contra propagación de Paulis exacta (5 pasos)</h3><div class="plot" id="chk-mps"></div></div>
+    <div class="panel"><h3>MPS contra propagación de Paulis exacta (5 pasos)</h3><div class="plot" id="chk-mps"></div><p class="note" id="mps-note"></p></div>
     <div class="panel"><h3>Convergencia de la referencia profunda: truncación 10⁻³ contra 10⁻⁴</h3><div class="plot" id="chk-conv"></div>
-      <p class="note">La diferencia entre dos truncaciones es nuestra barra de error de la referencia. A 20 pasos y θ<sub>h</sub> cerca de π/4 es del orden de la señal: ahí ni siquiera la referencia es fiable, y lo marcamos.</p></div>
+      <p class="note" id="conv-note"></p></div>
   </div>
 </div></section>
 
@@ -344,7 +350,7 @@ const CFG = { displaylogo: false, responsive: true, modeBarButtonsToRemove: ['to
 const AX = (t, o = {}) => ({ title: { text: t, font: { size: 12, color: css('--text-3') } }, gridcolor: '#161616', linecolor: '#2a2a2a',
                   zeroline: false, tickfont: { color: css('--text-2') }, ticks: '', automargin: true, ...o });
 const BASE = { paper_bgcolor: 'rgba(0,0,0,0)', plot_bgcolor: 'rgba(0,0,0,0)', font: FONT, margin: { l: 64, r: 24, t: 40, b: 52 },
-               legend: { orientation: 'h', x: 0, y: 1.14, font: { color: css('--text-2') } }, hoverlabel: { font: { family: css('--font') } } };
+               legend: { orientation: 'h', x: 0, xanchor: 'left', y: 1.02, yanchor: 'bottom', font: { color: css('--text-2') } }, hoverlabel: { font: { family: css('--font') } } };
 const L = (o) => ({ ...BASE, ...o });
 const metric = (b, s) => `<div class="metric"><b>${b}</b><span>${s}</span></div>`;
 const fmt = (x, d = 0) => x == null ? '–' : x.toLocaleString('es', { maximumFractionDigits: d, minimumFractionDigits: d });
@@ -361,7 +367,11 @@ function tabs(id, items, cur, on) {
     el.appendChild(b);
   });
 }
-const plot = (id, data, layout) => Plotly.react(id, data, layout, CFG);
+// Plotly measures (and caches) legend text widths when it first draws: wait for the web font, or legend items overlap.
+const FONTS_READY = document.fonts ? Promise.race([Promise.all(['300', '400', '500'].map(w => document.fonts.load(`${w} 12px Poppins`))).catch(() => null),
+                                                   new Promise(r => setTimeout(r, 3000))]) : Promise.resolve();
+const plot = (id, data, layout) => FONTS_READY.then(() => Plotly.react(id, data, layout, CFG));
+const relayout = (id, upd) => FONTS_READY.then(() => Plotly.relayout(id, upd));
 const range = n => Array.from({ length: n }, (_, i) => i);
 
 // ------------------------------------------------------------------ 3D scene (three.js, minimal orbit)
@@ -457,8 +467,8 @@ function drawDynFrame() {
   setArrows(dynState()[dyn.k]);
   document.getElementById('chain-t').textContent = `t = ${tB[dyn.k].toFixed(1)} / J`;
   const t = tB[dyn.k];
-  Plotly.relayout('dyn-mz', { shapes: [{ type: 'line', x0: t, x1: t, yref: 'paper', y0: 0, y1: 1, line: { color: C.zne, width: 1 } }] });
-  Plotly.relayout('dyn-s', { shapes: [{ type: 'line', x0: t, x1: t, yref: 'paper', y0: 0, y1: 1, line: { color: C.zne, width: 1 } }] });
+  relayout('dyn-mz', { shapes: [{ type: 'line', x0: t, x1: t, yref: 'paper', y0: 0, y1: 1, line: { color: C.zne, width: 1 } }] });
+  relayout('dyn-s', { shapes: [{ type: 'line', x0: t, x1: t, yref: 'paper', y0: 0, y1: 1, line: { color: C.zne, width: 1 } }] });
 }
 function drawDyn() {
   const d = D.by_h[dyn.h], t = D.t, h = +dyn.h, loc = dyn.q === 'local';
@@ -517,12 +527,12 @@ function drawTrot() {
     tr2.push({ x: r.map(x => x.gates_2q), y: r.map(x => Math.max(x[trm], 1e-15)), mode: 'lines+markers', name: ON[o], line: { color: OC[o], width: 2 }, marker: { size: 5 },
                hovertemplate: '%{x} CZ<br>%{y:.2e}<extra></extra>' });
   }
-  plot('trot-steps', tr1, L({ legend: { ...BASE.legend, y: 1.2 }, xaxis: AX('pasos de Trotter (t = 5 fijo)', { type: 'log' }), yaxis: AX(lab, { type: 'log', exponentformat: 'power' }) }));
-  plot('trot-gates', tr2, L({ legend: { ...BASE.legend, y: 1.2 }, xaxis: AX('puertas CZ en la cadena de 12 qubits', { type: 'log' }), yaxis: AX(lab, { type: 'log', exponentformat: 'power' }),
+  plot('trot-steps', tr1, L({ legend: BASE.legend, xaxis: AX('pasos de Trotter (t = 5 fijo)', { type: 'log' }), yaxis: AX(lab, { type: 'log', exponentformat: 'power' }) }));
+  plot('trot-gates', tr2, L({ legend: BASE.legend, xaxis: AX('puertas CZ en la cadena de 12 qubits', { type: 'log' }), yaxis: AX(lab, { type: 'log', exponentformat: 'power' }),
     shapes: [{ type: 'rect', xref: 'x', yref: 'paper', x0: 300, x1: 1000, y0: 0, y1: 1, fillcolor: 'rgba(92,254,80,.05)', line: { width: 0 } }],
-    annotations: [{ x: Math.log10(550), y: 1, yref: 'paper', text: 'lo que admite un Heron hoy', showarrow: false, font: { color: css('--text-3'), size: 11 }, yanchor: 'bottom' }] }));
+    annotations: [{ x: Math.log10(550), yref: 'paper', text: 'lo que admite<br>un Heron hoy', showarrow: false, font: { color: css('--text-3'), size: 11 }, yanchor: 'top', y: 0.99 }] }));
 }
-tabs('metric-tabs', [['err_cnn', '⟨Z_i Z_i+1⟩'], ['err_mz', '⟨Z⟩'], ['infidelity', 'estado (infidelidad)']], trm, k => { trm = k; drawTrot(); });
+tabs('metric-tabs', [['err_cnn', '⟨ZᵢZᵢ₊₁⟩'], ['err_mz', '⟨Z⟩'], ['infidelity', 'estado (infidelidad)']], trm, k => { trm = k; drawTrot(); });
 drawTrot();
 (() => {
   const t = TR.targets, b = TR.cheapest;
@@ -567,13 +577,13 @@ function drawNoise() {
     marker: { color, size: 7, symbol: sym }, error_y: err ? { array: R.map(r => r[key].err ? r[key].err[f === 'mz' ? 0 : 1] : 0), color, thickness: 1, width: 0 } : undefined,
     hovertemplate: `${name}<br>t %{x:.2f}<br>%{y:.3f}<extra></extra>` });
   for (const [id, f] of [['n-cnn', 'cnn'], ['n-mz', 'mz']]) {
-    plot(id, [{ x: ex.t, y: ex[f], name: 'exacta', mode: 'lines', line: { color: C.exact, width: 1.5 }, hoverinfo: 'skip' },
+    const done = plot(id, [{ x: ex.t, y: ex[f], name: 'exacta', mode: 'lines', line: { color: C.exact, width: 1.5 }, hoverinfo: 'skip' },
               series('trotter', f, 'Trotter sin ruido', C.trot, 'circle-open', false),
               series('raw', f, 'ruidoso', C.raw, 'circle', true),
               series('trex', f, 'TREX', C.trex, 'diamond', true),
               series('zne_' + zm, f, 'TREX + ZNE', C.zne, 'square', true)],
          L({ xaxis: AX('t · J  (dt = ' + CH.dt + ', Strang)'), yaxis: AX('') }));
-    document.getElementById(id).on('plotly_click', e => { znePick = e.points[0].pointIndex; drawZne(); });
+    done.then(gd => { gd.removeAllListeners?.('plotly_click'); gd.on('plotly_click', e => { znePick = e.points[0].pointIndex; drawZne(); }); });
   }
   drawZne();
 }
@@ -614,18 +624,22 @@ if (CH) {
 if (BUD) {
   const ex = BUD.exact_cnn, tr = [];
   for (const o of ['1', '2', '4']) {
-    const r = BUD.orders[o];
-    tr.push({ x: r.map(x => x.steps), y: r.map(x => Math.abs(x.noisy_cnn - ex)), error_y: { array: r.map(x => x.noisy_err), color: OC[o], thickness: 1, width: 0 },
-              mode: 'lines+markers', name: ON[o] + ' · ruidoso', line: { color: OC[o], width: 2 }, marker: { size: 6 }, customdata: r.map(x => x.gates_2q),
-              hovertemplate: '%{x} pasos · %{customdata} CZ<br>|error| %{y:.3f}<extra></extra>' });
-    tr.push({ x: r.map(x => x.steps), y: r.map(x => Math.abs(x.trotter_cnn - ex)), mode: 'lines', name: ON[o] + ' · solo Trotter', line: { color: OC[o], width: 1, dash: 'dot' }, showlegend: o === '1', hoverinfo: 'skip' });
+    const r = BUD.orders[o], x = r.map(v => v.steps), cd = r.map(v => v.gates_2q);
+    tr.push({ x, y: r.map(v => Math.abs(v.noisy_cnn - ex)), error_y: { array: r.map(v => v.noisy_err), color: OC[o], thickness: 1, width: 0 }, legendgroup: o,
+              mode: 'lines+markers', name: ON[o] + ' · total', line: { color: OC[o], width: 2 }, marker: { size: 6 }, customdata: cd,
+              hovertemplate: '%{x} pasos · %{customdata} CZ<br>error total %{y:.3f}<extra></extra>' });
+    tr.push({ x, y: r.map(v => Math.abs(v.trotter_cnn - ex)), legendgroup: o, mode: 'lines', name: 'de Trotter', line: { color: OC[o], width: 1, dash: 'dot' }, showlegend: o === '1',
+              hovertemplate: '%{x} pasos<br>error de Trotter %{y:.3f}<extra></extra>' });
+    tr.push({ x, y: r.map(v => Math.abs(v.noisy_cnn - v.trotter_cnn)), legendgroup: o, mode: 'lines', name: 'del ruido', line: { color: OC[o], width: 1, dash: 'dash' }, showlegend: o === '1',
+              hovertemplate: '%{x} pasos<br>sesgo del ruido %{y:.3f}<extra></extra>' });
   }
-  plot('n-budget', tr, L({ legend: { ...BASE.legend, y: 1.25 }, xaxis: AX('pasos de Trotter hasta t = ' + BUD.T), yaxis: AX('|⟨ZZ⟩ − exacto|', { type: 'log', exponentformat: 'power' }) }));
+  plot('n-budget', tr, L({ legend: BASE.legend, xaxis: AX('pasos de Trotter hasta t = ' + BUD.T), yaxis: AX('|⟨ZZ⟩ − exacto|', { type: 'log', exponentformat: 'power' }) }));
   document.getElementById('bud-T').textContent = BUD.T;
-  const best = o => BUD.orders[o].reduce((a, b) => Math.abs(b.noisy_cnn - ex) < Math.abs(a.noisy_cnn - ex) ? b : a);
-  const b1 = best('1'), b2 = best('2');
-  document.getElementById('bud-text').innerHTML = `El óptimo con ruido está en ${b2.steps} pasos para Strang (${b2.gates_2q} CZ, error ${fmt(Math.abs(b2.noisy_cnn - ex), 3)}) y en ${b1.steps} para Lie-Trotter.
-    A partir de ahí añadir pasos empeora el resultado: el error de Trotter que se gana es menor que el ruido que se paga. El orden 4 nunca llega a su régimen útil.`;
+  const cross = o => BUD.orders[o].find(v => Math.abs(v.noisy_cnn - v.trotter_cnn) >= Math.abs(v.trotter_cnn - ex) && v.steps > 2);
+  const c2 = cross('2'), c1 = cross('1'), r4 = BUD.orders['4'];
+  document.getElementById('bud-text').innerHTML = `Las líneas finas separan las dos fuentes. Con Strang, el error de Trotter cae por debajo del sesgo del ruido en ${c2.steps} pasos (${c2.gates_2q} CZ, ambos ≈ ${fmt(Math.abs(c2.trotter_cnn - ex), 2)});
+    con Lie-Trotter, en ${c1 ? c1.steps : '–'}. A partir de ahí cada paso extra empeora el resultado. El mínimo tan profundo de Strang en 6 pasos es una casualidad: allí el error de Trotter y el del ruido tienen signo opuesto y se cancelan, y no conviene contar con ello.
+    El orden 4 paga 5 capas de CZ por paso y su sesgo de ruido llega a ${fmt(Math.abs(r4[r4.length - 1].noisy_cnn - r4[r4.length - 1].trotter_cnn), 2)} con solo ${r4.length} pasos.`;
 }
 if (DD) {
   const keys = [['markov_none', 'Ruido del dispositivo · sin DD'], ['markov_XX', 'Ruido del dispositivo · DD X–X'], ['coherent_none', '+ desintonía coherente · sin DD'], ['coherent_XX', '+ desintonía coherente · DD X–X']];
@@ -634,8 +648,10 @@ if (DD) {
   document.getElementById('dd-table').innerHTML = h;
   const r = DD.rows[DD.rows.length - 1];
   document.getElementById('dd-note').innerHTML = `Los qubits pasan un ${fmt(100 * r.idle_fraction, 0)} % del circuito (${fmt(r.duration_us, 1)} µs) esperando. La desintonía coherente añadida es de 20–60 kHz por qubit, cuasiestática, como en un dispositivo real.`;
-  document.getElementById('f6').innerHTML = `El ruido de Aer en los tiempos muertos es T1/T2 markoviano, y un eco no puede deshacerlo: con DD el error no mejora. Al añadir una desintonía coherente
-    (la que tienen los dispositivos reales, junto con la diafonía ZZ) el eco X–X sí la cancela. DD hay que probarlo en el hardware; un simulador markoviano no puede justificarlo.`;
+  const d8 = DD.rows[0], d16 = DD.rows[DD.rows.length - 1], e = (r, k) => Math.abs(r[k].cnn - r.trotter_cnn);
+  document.getElementById('f6').innerHTML = `Con el ruido markoviano de Aer (T1/T2) un eco no puede deshacer nada, y aquí DD no mejora: ${fmt(e(d16, 'markov_none'), 3)} sin DD frente a ${fmt(e(d16, 'markov_XX'), 3)} con DD en el paso ${d16.step}.
+    Tampoco la desintonía coherente añadida cambia el resultado de forma medible (${fmt(e(d16, 'coherent_none'), 3)}): los huecos de esta cadena son demasiado cortos para que acumule fase.
+    Conclusión honesta: en un circuito tan compacto DD no aporta, y un simulador markoviano no sirve para justificarlo. Hay que medirlo en el dispositivo, donde la diafonía ZZ sí es coherente.`;
 }
 if (CH && DEV) {
   const c = DEV.kingston.coords, E = DEV.kingston.edges, line = CH.device.layout, ro = DEV.kingston.readout;
@@ -651,8 +667,8 @@ if (CH && DEV) {
 }
 
 // ------------------------------------------------------------------ 04 floquet
-let fl = { th: 1, k: 0, view: 'ideal', depth: 20, obs: 'z' };
-const hex3d = new Scene3D(document.getElementById('hex3d'), { radius: 22, phi: 0.95, theta: 0.25 });
+let fl = { th: 1, k: 5, view: 'ideal', depth: 20, obs: 'z' };
+const hex3d = new Scene3D(document.getElementById('hex3d'), { radius: 30, phi: 0.82, theta: 0.2 });
 const pillars = [], rings = [];
 if (MAPS && DEV) {
   const c = DEV.kyiv.coords, cx = (Math.min(...c.map(p => p[0])) + Math.max(...c.map(p => p[0]))) / 2, cy = (Math.min(...c.map(p => p[1])) + Math.max(...c.map(p => p[1]))) / 2;
@@ -668,7 +684,7 @@ if (MAPS && DEV) {
     const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0x338ced, roughness: 0.45 }));
     m.position.set(x, 0, z); S.add(m); pillars.push(m);
     const r = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: 0x5cfe50 })); r.rotation.x = Math.PI / 2; r.position.set(x, 0.01, z); r.visible = false; S.add(r); rings.push(r);
-    if (q === MAPS.qubit) { const mk = new THREE.Mesh(new THREE.SphereGeometry(0.2, 16, 12), new THREE.MeshBasicMaterial({ color: 0x5cfe50 })); mk.position.set(x, 3.4, z); S.add(mk); }
+    if (q === MAPS.qubit) { const mk = new THREE.Mesh(new THREE.SphereGeometry(0.2, 16, 12), new THREE.MeshBasicMaterial({ color: 0x5cfe50 })); mk.position.set(x, 2.1, z); S.add(mk); }
   });
 }
 function drawHex() {
@@ -682,7 +698,7 @@ function drawHex() {
   document.getElementById('flo-kv').innerHTML = [['θ<sub>h</sub>', (m.theta / Math.PI).toFixed(3) + 'π'], ['vista', fl.view === 'ideal' ? 'sin ruido (referencia, truncación 10⁻³)' : 'ruidosa, sin mitigar'],
     ['⟨M<sub>z</sub>⟩ en la vista', mean.toFixed(3)], ['⟨Z<sub>62</sub>⟩', vals[MAPS.qubit].toFixed(3)], ['qubits en el cono de Z<sub>62</sub>', cone.size + ' / 127'],
     ['puertas RZZ hasta aquí', fl.k * (DEV ? DEV.kyiv.edges.length : 144)]].map(([a, b]) => `<span>${a}</span><span>${b}</span>`).join('');
-  if (ZQ) { const t = fl.k; Plotly.relayout('flo-depth', { shapes: [{ type: 'line', x0: t, x1: t, yref: 'paper', y0: 0, y1: 1, line: { color: C.zne, width: 1 } }] }); }
+  if (ZQ) { const t = fl.k; relayout('flo-depth', { shapes: [{ type: 'line', x0: t, x1: t, yref: 'paper', y0: 0, y1: 1, line: { color: C.zne, width: 1 } }] }); }
 }
 function zRowFor(theta) { let b = 0; ZQ.rows.forEach((r, i) => { if (Math.abs(r.theta - theta) < Math.abs(ZQ.rows[b].theta - theta)) b = i; }); return ZQ.rows[b]; }
 function drawDepth() {
@@ -693,7 +709,7 @@ function drawDepth() {
     { x: s, y: lo, mode: 'lines', name: 'ref. truncación 10⁻³', line: { color: C.exact, width: 1, dash: 'dot' } },
     { x: s, y: r.pea.raw, mode: 'markers', name: 'ruidoso', marker: { color: C.raw, size: 5 } },
     { x: s, y: r.pea.zne_exponential, error_y: { array: r.pea.zne_exponential_err, color: C.zne, thickness: 1, width: 0 }, mode: 'markers', name: 'ZNE-PEA', marker: { color: C.zne, size: 6, symbol: 'square' } }],
-    L({ margin: { l: 48, r: 16, t: 30, b: 36 }, legend: { ...BASE.legend, y: 1.25, font: { size: 11, color: css('--text-2') } }, xaxis: AX('paso'), yaxis: AX('', { range: [-0.25, 1.15] }) }));
+    L({ margin: { l: 48, r: 16, t: 30, b: 36 }, legend: { ...BASE.legend, font: { size: 11, color: css('--text-2') } }, xaxis: AX('paso'), yaxis: AX('', { range: [-0.25, 1.15] }) }));
   drawHex();
 }
 if (MAPS) {
@@ -707,28 +723,28 @@ if (MAPS) {
 }
 function drawScan() {
   const D3 = fl.obs === 'z' ? ZQ : MZ; if (!D3) return;
-  const th = D3.rows.map(r => r.theta / Math.PI), d = fl.depth, keys = Object.keys(D3.rows[0].ref);
+  const th = D3.rows.map(r => r.theta / Math.PI), d = fl.obs === 'z' ? fl.depth : Math.min(fl.depth, D3.steps), keys = Object.keys(D3.rows[0].ref);
   const ref = D3.rows.map(r => d <= 5 && r.exact ? r.exact.value[d] : r.ref[keys[keys.length - 1]].value[d]);
   const refLo = D3.rows.map(r => r.ref[keys[0]].value[d]);
-  const obsName = fl.obs === 'z' ? '⟨Z<sub>62</sub>⟩' : '⟨M<sub>z</sub>⟩ (media de 127 qubits)';
+  const obsName = fl.obs === 'z' ? '⟨Z<sub>62</sub>⟩' : '⟨M<sub>z</sub>⟩, media exacta de los 127 ⟨Z<sub>q</sub>⟩' + (fl.depth > D3.steps ? ' (solo hasta 5 pasos)' : '');
   document.getElementById('scan-title').innerHTML = `${obsName} tras ${d} pasos contra θ<sub>h</sub>`;
-  const S = (k, src, name, color, sym) => ({ x: th, y: D3.rows.map(r => r[src][k][d]), error_y: { array: D3.rows.map(r => (r[src][k + '_err'] || [])[d] || 0), color, thickness: 1, width: 0 },
+  const S = (k, src, name, color, sym) => ({ x: th, y: D3.rows.map(r => r[src][k][d]), error_y: { array: D3.rows.map(r => Math.min(0.5, (r[src][k + '_err'] || [])[d] || 0)), color, thickness: 1, width: 0 },
     mode: 'markers', name, marker: { color, size: 8, symbol: sym }, hovertemplate: `${name}<br>θ %{x:.3f}π<br>%{y:.3f}<extra></extra>` });
-  const tr = [{ x: th, y: ref, mode: 'lines', name: d <= 5 && fl.obs === 'z' ? 'exacta (sin truncar)' : 'referencia', line: { color: C.exact, width: 2 } },
-    { x: th, y: refLo, mode: 'lines', name: 'ref. más truncada', line: { color: C.exact, width: 1, dash: 'dot' }, hoverinfo: 'skip' },
+  const tr = [{ x: th, y: ref, mode: 'lines', name: d <= 5 ? 'exacta (sin truncar)' : 'referencia', line: { color: C.exact, width: 2 } },
+    { x: th, y: refLo, mode: 'lines', name: 'ref. ε = 10⁻³', line: { color: C.exact, width: 1, dash: 'dot' }, hoverinfo: 'skip' },
     S('raw', 'pea', 'ruidoso', C.raw, 'circle'), S('trex', 'pea', 'TREX', C.trex, 'diamond'),
     S('zne_exponential', 'fold', 'ZNE plegado', C.fold, 'triangle-up'), S('zne_exponential', 'pea', 'ZNE-PEA', C.zne, 'square')];
   if (CHK && fl.obs === 'z' && d === 5) tr.push({ x: CHK.mps.filter(m => m.chi === 128).map(m => m.theta / Math.PI), y: CHK.mps.filter(m => m.chi === 128).map(m => m.value),
     mode: 'markers', name: 'MPS χ = 128', marker: { color: '#fff', size: 12, symbol: 'x-thin', line: { color: '#fff', width: 2 } } });
-  plot('flo-scan', tr, L({ legend: { ...BASE.legend, y: 1.2 }, xaxis: AX('θ<sub>h</sub> / π'), yaxis: AX('', { range: [-0.2, 1.1] }) }));
-  const E = (src, k) => D3.rows.map((r, i) => Math.abs(r[src][k][d] - ref[i]));
+  plot('flo-scan', tr, L({ legend: BASE.legend, xaxis: AX('θ<sub>h</sub> / π'), yaxis: AX('', { range: [-0.2, 1.1] }) }));
+  const E = (src, k) => D3.rows.map((r, i) => { const v = Math.abs(r[src][k][d] - ref[i]); return v > 1e-9 ? v : null; });
   plot('flo-err', [
-    { x: th, y: D3.rows.map((r, i) => Math.abs(refLo[i] - ref[i])), name: 'incertidumbre de la referencia', mode: 'lines', fill: 'tozeroy', line: { color: '#444', width: 0 }, fillcolor: 'rgba(255,255,255,.08)' },
+    { x: th, y: D3.rows.map((r, i) => Math.abs(refLo[i] - ref[i])), name: 'incert. de la ref.', mode: 'lines', fill: 'tozeroy', line: { color: '#444', width: 0 }, fillcolor: 'rgba(255,255,255,.08)' },
     { x: th, y: E('pea', 'raw'), name: 'ruidoso', mode: 'lines+markers', line: { color: C.raw }, marker: { size: 5 } },
     { x: th, y: E('pea', 'trex'), name: 'TREX', mode: 'lines+markers', line: { color: C.trex }, marker: { size: 5 } },
     { x: th, y: E('fold', 'zne_exponential'), name: 'ZNE plegado', mode: 'lines+markers', line: { color: C.fold }, marker: { size: 5 } },
     { x: th, y: E('pea', 'zne_exponential'), name: 'ZNE-PEA', mode: 'lines+markers', line: { color: C.zne }, marker: { size: 5 } }],
-    L({ legend: { ...BASE.legend, y: 1.2 }, xaxis: AX('θ<sub>h</sub> / π'), yaxis: AX('|valor − referencia|', { type: 'log', exponentformat: 'power', range: [-4, 0] }) }));
+    L({ legend: BASE.legend, xaxis: AX('θ<sub>h</sub> / π'), yaxis: AX('|valor − referencia|', { type: 'log', exponentformat: 'power', range: [-4, 0] }) }));
 }
 if (ZQ) {
   tabs('depth-tabs', [[5, '5 pasos'], [10, '10 pasos'], [20, '20 pasos']], fl.depth, k => { fl.depth = +k; drawScan(); });
@@ -746,14 +762,16 @@ if (ZQ) {
   document.getElementById('f7-h').textContent = `A 5 pasos, ZNE acierta en ${ok5} de ${r5.length} valores de θ`;
   document.getElementById('f7').innerHTML = `Error medio de ⟨Z<sub>62</sub>⟩ frente a la solución exacta: ${fmt(mean(r5.map(r => Math.abs(r.raw - r.ref))), 3)} sin mitigar y ${fmt(mean(r5.map(r => Math.abs(r.zne - r.ref))), 3)} con ZNE-PEA.
     Aquí la referencia es exacta (propagación de Paulis sin truncar), así que el acierto se puede afirmar sin matices.`;
-  const bad = r20.filter(r => r.th > 0.05 && r.th < 1.5 && Math.abs(r.zne - r.ref) > 2 * r.e + r.unc);
-  document.getElementById('f8-h').textContent = `A 20 pasos la señal ruidosa cae a ${fmt(mean(r20.filter(r => r.th > 0.3 && r.th < 1.2).map(r => r.raw)), 2)} y la mitigación se rompe`;
-  document.getElementById('f8').innerHTML = `Con ${20 * dv.edges.length} RZZ el ruido se come un ~${fmt(100 * (1 - mean(r20.filter(r => r.th > 0.3 && r.th < 0.6).map(r => r.raw / Math.max(r.ref, 1e-3)))), 0)} % de la señal.
-    ZNE-PEA queda fuera de su barra de error en ${bad.length} de ${r20.length} valores de θ, y su barra crece hasta ±${fmt(Math.max(...r20.map(r => r.e)), 2)}.
-    Es el límite honesto de esta máquina simulada: más allá, un resultado mitigado no es más fiable que la referencia clásica.`;
-  document.getElementById('f9').innerHTML = `Plegar triplica y quintuplica todo el ruido de dos qubits, y la señal a ×5 es demasiado pequeña: la extrapolación exponencial pierde precisión.
-    PEA amplifica poco (×1,5, ×2, ×3), y aunque el modelo aprendido tenga un 10 % de error por puerta, extrapola desde puntos mucho más cercanos a cero ruido.
-    Error medio a 5 pasos: ${fmt(mean(r5.map(r => Math.abs(r.fz - r.ref))), 3)} plegando frente a ${fmt(mean(r5.map(r => Math.abs(r.zne - r.ref))), 3)} con PEA.`;
+  const med = a => { const x = [...a].sort((p, q) => p - q); return x[Math.floor(x.length / 2)]; };
+  const e20 = med(r20.map(r => r.e)), e5 = med(r5.map(r => r.e)), small = ZQ.rows.filter(r => r.theta < 0.4 * Math.PI && r.theta > 0);
+  const bPea = mean(small.map(r => r.pea.zne_exponential[20] - r.ref['0.0001'].value[20])), bFold = mean(small.map(r => r.fold.zne_exponential[20] - r.ref['0.0001'].value[20]));
+  document.getElementById('f8-h').textContent = `A 20 pasos la mitigación sigue centrada, pero ya casi no informa`;
+  document.getElementById('f8').innerHTML = `Con ${20 * dv.edges.length} RZZ la señal ruidosa cae a ${fmt(mean(r20.filter(r => r.th > 0.3 && r.th < 0.6).map(r => r.raw)), 2)}. ZNE la devuelve a su sitio, pero con una barra
+    mediana de ±${fmt(e20, 2)} (±${fmt(e5, 2)} a 5 pasos) con ${fmt(ZQ.shots)} disparos por punto. Donde la señal ruidosa baja de ~0,02 (θ<sub>h</sub> > 0,3π) el ajuste exponencial se vuelve inestable
+    y las barras explotan (las recortamos a ±0,5 en la gráfica). Ahí no hay mitigación que valga: hacen falta menos errores, no más disparos.`;
+  document.getElementById('f9').innerHTML = `A 20 pasos y θ<sub>h</sub> < 0,4π, ZNE-PEA queda de media ${fmt(bPea, 3)} por encima de la referencia y ZNE por plegado ${fmt(bFold, 3)} por debajo.
+    Los dos sesgos tienen signo opuesto y encierran el valor correcto. Eso da una comprobación que no necesita referencia clásica: si dos formas distintas de amplificar el ruido no coinciden
+    dentro de sus barras, ninguna de las dos es fiable.`;
   document.getElementById('flo-note').innerHTML = `Con θ<sub>h</sub> = 0 no pasa nada (⟨Z⟩ = 1) y con θ<sub>h</sub> = π/2 el circuito es Clifford y se calcula exactamente: dos límites con respuesta conocida.
     Entre medias está la parte difícil. Mira cómo el cono de luz de Z<sub>62</sub> cubre todo el chip en ${ZQ.lightcone.findIndex(x => x >= 120)} pasos.`;
   // checks
@@ -762,22 +780,28 @@ if (ZQ) {
     { x: range(21), y: rr.noisy.terms, mode: 'lines+markers', name: 'con ruido, truncación 3·10⁻⁵', line: { color: C.raw } },
     { x: range(6), y: rr.exact.terms, mode: 'lines+markers', name: 'exacta, sin truncar', line: { color: C.zne } }],
     L({ xaxis: AX('pasos (θ<sub>h</sub> = π/4)'), yaxis: AX('términos', { type: 'log', exponentformat: 'power' }) }));
-  plot('chk-conv', [10, 20].map((d, j) => ({ x: ZQ.rows.map(r => r.theta / Math.PI), y: ZQ.rows.map(r => Math.abs(r.ref['0.001'].value[d] - r.ref['0.0001'].value[d])), mode: 'lines+markers',
+  plot('chk-conv', [10, 20].map((d, j) => ({ x: ZQ.rows.map(r => r.theta / Math.PI), y: ZQ.rows.map(r => { const v = Math.abs(r.ref['0.001'].value[d] - r.ref['0.0001'].value[d]); return v > 1e-9 ? v : null; }), mode: 'lines+markers',
     name: `${d} pasos`, line: { color: j ? C.down : C.up } })), L({ xaxis: AX('θ<sub>h</sub> / π'), yaxis: AX('|ref(10⁻³) − ref(10⁻⁴)|', { type: 'log', exponentformat: 'power' }) }));
+  const cv = ZQ.rows.map(r => ({ th: r.theta / Math.PI, d: Math.abs(r.ref['0.001'].value[20] - r.ref['0.0001'].value[20]), v: r.ref['0.0001'].value[20] })), mx = cv.reduce((a, b) => b.d > a.d ? b : a);
+  document.getElementById('conv-note').innerHTML = `La diferencia entre dos truncaciones es la barra de error de la referencia profunda. A 20 pasos llega como mucho a ${fmt(mx.d, 3)} (θ<sub>h</sub> ≈ ${mx.th.toFixed(2)}π, donde ⟨Z<sub>62</sub>⟩ ≈ ${fmt(mx.v, 2)}):
+    pequeña frente a la barra estadística de ZNE (±0,15), pero no despreciable. Por eso la mostramos como banda en todas las gráficas.`;
 }
 if (MZ) {
   const m = MZ.rows, mean = a => a.reduce((x, y) => x + y, 0) / a.length;
   document.getElementById('hero-metrics');
 }
 if (CHK) {
-  const rows = [];
-  CHK.clifford.forEach(c => rows.push(['Clifford θ<sub>h</sub> = π/2, ' + c.steps + ' pasos', 'estabilizadores (127 qubits)', `⟨M<sub>z</sub>⟩ ${fmt(c.mz_stabilizer, 4)} / ${fmt(c.mz_pauliprop, 4)}`, Math.abs(c.mz_stabilizer - c.mz_pauliprop) < 1e-9]));
-  CHK.lightcone.forEach(c => rows.push([`θ<sub>h</sub> = ${(c.theta / Math.PI).toFixed(3)}π, ${c.steps} pasos`, `vector de estado del cono (${c.qubits} qubits)`, `⟨Z<sub>62</sub>⟩ ${fmt(c.statevector, 6)} / ${fmt(c.pauliprop, 6)}`, Math.abs(c.statevector - c.pauliprop) < 1e-9]));
-  rows.push(['Ruido de Pauli, 9 qubits', 'Aer, matriz densidad', 'idénticos a 10⁻⁹ (tests)', true]);
-  const best = CHK.mps.filter(m => m.chi === 128);
-  best.forEach(m => rows.push([`θ<sub>h</sub> = ${(m.theta / Math.PI).toFixed(3)}π, 5 pasos`, 'MPS de Aer, χ = 128', `${fmt(m.value, 4)} / ${fmt(m.exact, 4)}`, Math.abs(m.value - m.exact) < 2e-3]));
-  document.getElementById('chk-table').innerHTML = '<tr><th>Caso</th><th>Método independiente</th><th>Ese método / propagación de Paulis</th><th></th></tr>' +
-    rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td class="${r[3] ? 'ok' : 'bad'}">${r[3] ? '✓' : '≈'}</td></tr>`).join('');
+  const rows = [], ps = n => n + (n === 1 ? ' paso' : ' pasos');
+  CHK.clifford.forEach(c => rows.push([`Clifford θ<sub>h</sub> = π/2, ${ps(c.steps)}`, 'estabilizadores, 127 qubits', `⟨M<sub>z</sub>⟩ = ${fmt(c.mz_stabilizer, 4)}`, Math.abs(c.mz_stabilizer - c.mz_pauliprop)]));
+  CHK.lightcone.forEach(c => rows.push([`θ<sub>h</sub> = ${(c.theta / Math.PI).toFixed(3)}π, ${ps(c.steps)}`, `vector de estado del cono (${c.qubits} qubits)`, `⟨Z<sub>62</sub>⟩ = ${fmt(c.statevector, 4)}`, Math.abs(c.statevector - c.pauliprop)]));
+  rows.push(['Ruido de Pauli, 9 qubits, 3 pasos', 'Aer con matriz densidad', 'ver tests', 0]);
+  const top = Math.max(...CHK.mps.map(m => m.chi));
+  CHK.mps.filter(m => m.chi === top).forEach(m => rows.push([`θ<sub>h</sub> = ${(m.theta / Math.PI).toFixed(3)}π, 5 pasos`, `MPS de Aer, χ = ${m.chi}`, `⟨Z<sub>62</sub>⟩ = ${fmt(m.exact, 4)}`, Math.abs(m.value - m.exact)]));
+  document.getElementById('chk-table').innerHTML = '<tr><th>Caso</th><th>Método independiente</th><th>Valor</th><th>|diferencia|</th></tr>' +
+    rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td class="${r[3] < 1e-6 ? 'ok' : ''}">${r[2] === 'ver tests' ? '< 10⁻⁹' : r[3] < 1e-12 ? '< 10⁻¹²' : sci(r[3])}</td></tr>`).join('');
+  const hard = CHK.mps.filter(m => m.chi === top).sort((a, b) => b.theta - a.theta)[0];
+  document.getElementById('mps-note').innerHTML = `Con θ<sub>h</sub> = ${(hard.theta / Math.PI).toFixed(2)}π, un MPS con χ = ${hard.chi} (${fmt(hard.seconds, 0)} s) aún falla por ${fmt(Math.abs(hard.value - hard.exact), 2)}:
+    en la heavy-hex el entrelazamiento crece demasiado deprisa. La propagación de Paulis exacta resuelve el mismo caso en segundos.`;
   const ths = [...new Set(CHK.mps.map(m => m.theta))];
   plot('chk-mps', ths.map((t, j) => { const p = CHK.mps.filter(m => m.theta === t);
     return { x: p.map(m => m.chi), y: p.map(m => Math.abs(m.value - m.exact)), mode: 'lines+markers', name: `θ<sub>h</sub> = ${(t / Math.PI).toFixed(3)}π`, line: { color: j ? C.down : C.up },

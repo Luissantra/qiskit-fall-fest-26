@@ -270,7 +270,7 @@
       <div id="hex3d" class="view3d" style="height:620px" role="img" aria-label="Retícula heavy-hex de 127 qubits"><div class="legend3d"><span>⟨Z⟩ −1</span><span class="bar"></span><span>+1</span></div><div class="hint">Altura y color: ⟨Z<sub>q</sub>⟩ · anillo verde: cono de luz de Z<sub>62</sub></div></div>
       <div class="player">
         <button id="hex-play" class="play" aria-label="Reproducir" aria-pressed="false">▶</button>
-        <input id="hex-slider" type="range" min="0" max="20" step="1" value="0" aria-label="Paso Floquet">
+        <input id="hex-slider" type="range" min="0" max="20" step="1" value="5" aria-label="Paso Floquet">
         <span id="hex-step" class="rlabel"></span>
       </div>
     </div>
@@ -658,8 +658,8 @@ if (CH && DEV) {
 }
 
 // ------------------------------------------------------------------ 04 floquet
-let fl = { th: 1, k: 0, view: 'ideal', depth: 20, obs: 'z' };
-const hex3d = new Scene3D(document.getElementById('hex3d'), { radius: 22, phi: 0.95, theta: 0.25 });
+let fl = { th: 1, k: 5, view: 'ideal', depth: 20, obs: 'z' };
+const hex3d = new Scene3D(document.getElementById('hex3d'), { radius: 30, phi: 0.82, theta: 0.2 });
 const pillars = [], rings = [];
 if (MAPS && DEV) {
   const c = DEV.kyiv.coords, cx = (Math.min(...c.map(p => p[0])) + Math.max(...c.map(p => p[0]))) / 2, cy = (Math.min(...c.map(p => p[1])) + Math.max(...c.map(p => p[1]))) / 2;
@@ -675,7 +675,7 @@ if (MAPS && DEV) {
     const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0x338ced, roughness: 0.45 }));
     m.position.set(x, 0, z); S.add(m); pillars.push(m);
     const r = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: 0x5cfe50 })); r.rotation.x = Math.PI / 2; r.position.set(x, 0.01, z); r.visible = false; S.add(r); rings.push(r);
-    if (q === MAPS.qubit) { const mk = new THREE.Mesh(new THREE.SphereGeometry(0.2, 16, 12), new THREE.MeshBasicMaterial({ color: 0x5cfe50 })); mk.position.set(x, 3.4, z); S.add(mk); }
+    if (q === MAPS.qubit) { const mk = new THREE.Mesh(new THREE.SphereGeometry(0.2, 16, 12), new THREE.MeshBasicMaterial({ color: 0x5cfe50 })); mk.position.set(x, 2.1, z); S.add(mk); }
   });
 }
 function drawHex() {

@@ -108,12 +108,12 @@ def _mz_one(args):
     learned = learned_model(nm, LEARN_ERR, seed=1)
     obs = lambda: z_observable(lat.n, [q])
     ex = trajectory(obs(), lat, th, MZ_STEPS, eps=0.0, max_terms=10_000_000)["value"]
-    pea = [trajectory(obs(), lat, th, MZ_STEPS, noise=amplified_noise(nm, learned, lam), eps=1e-7) for lam in PEA]
-    fold = [trajectory(obs(), lat, th, MZ_STEPS, noise=nm, fold=f, eps=1e-7)["value"] for f in FOLD[1:]]
+    pea = [trajectory(obs(), lat, th, MZ_STEPS, noise=amplified_noise(nm, learned, lam), eps=1e-5) for lam in PEA]
+    fold = [trajectory(obs(), lat, th, MZ_STEPS, noise=nm, fold=f, eps=1e-5)["value"] for f in FOLD[1:]]
     return ex, [p["value"] for p in pea], [pea[0]["value"]] + fold, pea[0]["with_readout"]
 
 
-def run_mz(workers: int = 2):
+def run_mz(workers: int = 4):
     """<M_z> = mean of the 127 <Z_q>, exact (untruncated) up to 5 steps, for every other theta."""
     from multiprocessing import Pool
 

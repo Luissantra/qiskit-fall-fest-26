@@ -90,7 +90,9 @@ A 20 pasos se trunca a 10⁻⁴ y la diferencia con 10⁻³ se muestra como barr
 
 * Clifford, θ<sub>h</sub> = π/2: simulación de estabilizadores de los 127 qubits. Coincide hasta 20 pasos.
 * Vector de estado exacto de los qubits del cono de luz de Z<sub>62</sub> (7 y 18 qubits) a 1 y 2 pasos. Diferencias por debajo de 10⁻¹².
-* MPS de Aer contra la propagación exacta a 5 pasos: el error baja con χ, de 1,3·10⁻² con χ = 16 a ~10⁻³ con χ = 64.
+* MPS de Aer contra la propagación exacta a 5 pasos. Con θ<sub>h</sub> = 0,4 el error baja con χ, de 1,3·10⁻² (χ = 16) a 3·10⁻⁴ (χ = 128, 6 min).
+  Con θ<sub>h</sub> = π/4, χ = 128 todavía falla por 0,17 (0,668 frente a 0,502): la heavy-hex no es una cadena y el entrelazamiento crece
+  demasiado deprisa. En el punto difícil, la referencia útil es la propagación de Paulis, no el MPS.
 * Ruido de Pauli: la propagación con ruido coincide con Aer en matriz densidad hasta 10⁻⁹ (tests).
 
 **Mitigación.** ZNE con dos formas de amplificar el ruido: plegado (×1, ×3, ×5) y amplificación tipo PEA (×1, ×1,5, ×2, ×3) con un modelo de ruido

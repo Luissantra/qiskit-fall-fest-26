@@ -308,7 +308,7 @@
       <p class="note">Sin ruido, los términos se disparan con la profundidad y hay que truncar. El ruido los amortigua: cuanto más pesado el término, más rápido muere.</p></div>
   </div>
   <div class="grid g-2">
-    <div class="panel"><h3>MPS contra propagación de Paulis exacta (5 pasos)</h3><div class="plot" id="chk-mps"></div></div>
+    <div class="panel"><h3>MPS contra propagación de Paulis exacta (5 pasos)</h3><div class="plot" id="chk-mps"></div><p class="note" id="mps-note"></p></div>
     <div class="panel"><h3>Convergencia de la referencia profunda: truncación 10⁻³ contra 10⁻⁴</h3><div class="plot" id="chk-conv"></div>
       <p class="note" id="conv-note"></p></div>
   </div>
@@ -790,6 +790,9 @@ if (CHK) {
   CHK.mps.filter(m => m.chi === top).forEach(m => rows.push([`θ<sub>h</sub> = ${(m.theta / Math.PI).toFixed(3)}π, 5 pasos`, `MPS de Aer, χ = ${m.chi}`, `⟨Z<sub>62</sub>⟩ = ${fmt(m.exact, 4)}`, Math.abs(m.value - m.exact)]));
   document.getElementById('chk-table').innerHTML = '<tr><th>Caso</th><th>Método independiente</th><th>Valor</th><th>|diferencia|</th></tr>' +
     rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td class="${r[3] < 1e-6 ? 'ok' : ''}">${r[2] === 'ver tests' ? '< 10⁻⁹' : r[3] < 1e-12 ? '< 10⁻¹²' : sci(r[3])}</td></tr>`).join('');
+  const hard = CHK.mps.filter(m => m.chi === top).sort((a, b) => b.theta - a.theta)[0];
+  document.getElementById('mps-note').innerHTML = `Con θ<sub>h</sub> = ${(hard.theta / Math.PI).toFixed(2)}π, un MPS con χ = ${hard.chi} (${fmt(hard.seconds, 0)} s) aún falla por ${fmt(Math.abs(hard.value - hard.exact), 2)}:
+    en la heavy-hex el entrelazamiento crece demasiado deprisa. La propagación de Paulis exacta resuelve el mismo caso en segundos.`;
   const ths = [...new Set(CHK.mps.map(m => m.theta))];
   plot('chk-mps', ths.map((t, j) => { const p = CHK.mps.filter(m => m.theta === t);
     return { x: p.map(m => m.chi), y: p.map(m => Math.abs(m.value - m.exact)), mode: 'lines+markers', name: `θ<sub>h</sub> = ${(t / Math.PI).toFixed(3)}π`, line: { color: j ? C.down : C.up },

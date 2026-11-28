@@ -143,16 +143,16 @@ def run_maps(thetas=(np.pi / 8, np.pi / 4, 3 * np.pi / 8)):
     for th in thetas:
         t0 = time.time()
         ideal = np.array([trajectory(z_observable(lat.n, [q]), lat, th, STEPS, eps=1e-3)["value"] for q in range(lat.n)]).T
-        noisy = np.array([trajectory(z_observable(lat.n, [q]), lat, th, STEPS, noise=nm, eps=1e-4)["with_readout"]
+        noisy = np.array([trajectory(z_observable(lat.n, [q]), lat, th, STEPS, noise=nm, eps=3e-4)["with_readout"]
                           for q in range(lat.n)]).T
         out.append({"theta": th, "ideal": ideal, "noisy": noisy})
         print(f"maps theta={th:.3f} {time.time() - t0:.0f}s", flush=True)
     import rustworkx as rx
     from tfim.models import coupling_graph
+    dist = dict(rx.dijkstra_shortest_path_lengths(coupling_graph(b), Q, lambda e: 1.0))
     save("level3_maps.json", {"n": lat.n, "edges": lat.edges, "maps": out,
                               "lightcone": backward_lightcone(lat, [Q], STEPS), "qubit": Q,
-                              "dist": [rx.dijkstra_shortest_path_lengths(coupling_graph(b), Q, lambda e: 1.0).get(q, 0.0)
-                                       for q in range(lat.n)]}, digits=4)
+                              "dist": [float(dist[q]) if q in dist else 0.0 for q in range(lat.n)]}, digits=4)
 
 
 if __name__ == "__main__":

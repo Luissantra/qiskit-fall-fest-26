@@ -8,8 +8,8 @@ qenv/
 .env
 *.token
 qiskit-ibm.json
+web/vendor/
+dist/
 ising/data/*.partial.json
-__pycache__/
-*.egg-info/
 ising/web/vendor/
 ising/dist/

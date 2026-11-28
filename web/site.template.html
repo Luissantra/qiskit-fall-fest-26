@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Molecular energy surfaces on a quantum stack · BasQ Qiskit Fall Fest 2026</title>
+<!--FONTS-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500&display=swap" rel="stylesheet">
+<!--/FONTS-->
+<script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/3dmol@2.4.2/build/3Dmol-min.js"></script>
+<style>
+  :root {
+    --bg: #000; --panel: #0a0a0a; --raise: #121212; --line: #1d1d1d; --line-2: #333;
+    --text: #fff; --text-2: #a3a3a3; --text-3: #767676;
+    --accent: #5cfe50;                 /* the one accent colour: markers, the quantum method */
+    --exact: #ffffff; --vqe: #5cfe50; --cct: #338ced; --ccsd: #d28e05; --hf: #8a8a8a;
+    --lih: #338ced; --beh2: #e76624; --trex: #d28e05; --raw: #8a8a8a;
+    --font: Poppins, "Poppins Fallback", Helvetica, Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 400 16px/1.6 var(--font); -webkit-font-smoothing: antialiased; }
+  a { color: inherit; }
+  .wrap { max-width: 1360px; margin: 0 auto; padding: 0 40px; }
+
+  /* nav */
+  nav { position: sticky; top: 0; z-index: 10; background: rgba(0,0,0,.86); backdrop-filter: blur(10px);
+        border-bottom: 1px solid var(--line); }
+  nav .wrap { display: flex; align-items: center; justify-content: space-between; height: 64px; }
+  .brand { font-size: 20px; letter-spacing: -.5px; }
+  .brand span { color: var(--text-3); }
+  nav ul { display: flex; gap: 28px; list-style: none; margin: 0; padding: 0; font-size: 14px; }
+  nav li a { text-decoration: none; color: var(--text-2); transition: color .2s; }
+  nav li a:hover, nav li a:focus-visible { color: var(--text); }
+
+  /* type */
+  .eyebrow { display: inline-flex; align-items: center; gap: 10px; font-size: 13px; color: var(--text-2);
+             letter-spacing: .02em; margin-bottom: 22px; }
+  .sq { width: 8px; height: 8px; background: var(--accent); display: inline-block; flex: none; }
+  h1, h2 { font-weight: 400; margin: 0; color: var(--text-3); }
+  h1 { font-size: clamp(44px, 6.2vw, 84px); line-height: 1.04; letter-spacing: -2.5px; max-width: 1150px; }
+  h2 { font-size: clamp(34px, 4.2vw, 60px); line-height: 1.08; letter-spacing: -1.5px; max-width: 1100px; }
+  h1 b, h2 b { color: var(--text); font-weight: 400; }
+  .lead { font-size: 20px; line-height: 1.55; color: var(--text-2); max-width: 820px; letter-spacing: -.2px; margin: 28px 0 0; }
+  .lead strong { color: var(--text); font-weight: 400; }
+  section { padding: 120px 0 40px; border-top: 1px solid var(--line); }
+  .hero { padding: 120px 0 90px; border-top: none; position: relative; overflow: hidden; }
+  .hero::after { content: ""; position: absolute; right: -10%; top: 10%; width: 720px; height: 720px; pointer-events: none;
+                 background: radial-gradient(closest-side, rgba(231,102,36,.32), rgba(51,140,237,.18) 55%, transparent 75%);
+                 filter: blur(30px); }
+  .hero .wrap { position: relative; z-index: 1; }
+
+  /* metrics */
+  .metrics { display: grid; grid-template-columns: repeat(4, 1fr); margin-top: 72px; border-top: 1px solid var(--line); }
+  .metric { padding: 28px 28px 8px 0; }
+  .metric b { display: block; font-size: 44px; font-weight: 300; letter-spacing: -1.5px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .metric span { color: var(--text-2); font-size: 14px; }
+
+  .link { display: inline-flex; align-items: center; gap: 10px; margin-top: 36px; font-size: 16px; text-decoration: none; }
+  .link:hover { text-decoration: underline; text-underline-offset: 4px; }
+
+  /* tabs and chips */
+  .controls { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 18px; margin: 56px 0 0;
+              border-bottom: 1px solid var(--line); }
+  .tabs { display: flex; gap: 28px; }
+  .tabs button { background: none; border: 0; color: var(--text-2); font: 400 15px var(--font); padding: 12px 0;
+                 border-bottom: 2px solid transparent; cursor: pointer; margin-bottom: -1px; }
+  .tabs button[aria-pressed="true"] { color: var(--text); border-bottom-color: var(--text); }
+  .tabs .label, .chips .label { color: var(--text-3); font-size: 13px; padding: 13px 0; }
+  .chips { display: flex; gap: 8px; align-items: center; padding-bottom: 8px; }
+  .chips button { background: var(--raise); color: var(--text-2); border: 1px solid var(--line); border-radius: 3px;
+                  font: 400 13px var(--font); padding: 5px 10px; cursor: pointer; display: inline-flex; align-items: center; gap: 7px; }
+  .chips button[aria-pressed="true"] { color: var(--text); border-color: var(--line-2); }
+  button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .dot { width: 8px; height: 8px; display: inline-block; }
+
+  /* grid of panels */
+  .grid { display: grid; gap: 1px; background: var(--line); border: 1px solid var(--line); margin-top: 32px; }
+  .g-explorer { grid-template-columns: minmax(0, 2fr) minmax(320px, 1fr); }
+  .g-2 { grid-template-columns: 1fr 1fr; }
+  .panel { background: var(--bg); min-width: 0; }
+  .panel h3 { font: 400 13px var(--font); color: var(--text-2); margin: 0; padding: 18px 22px 0; display: flex; gap: 10px; align-items: center; }
+  .panel .note { color: var(--text-3); font-size: 13px; padding: 0 22px 18px; margin: 0; }
+  #surface { height: 680px; }
+  #mol { height: 280px; position: relative; }
+  .plot { height: 380px; } .plot-tall { height: 440px; }
+  .side { display: grid; grid-template-rows: auto auto 1fr; gap: 1px; background: var(--line); }
+
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 14px; }
+  th, td { padding: 9px 22px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
+  th:first-child, td:first-child { text-align: left; }
+  th { color: var(--text-3); font-weight: 400; font-size: 12px; }
+  td small { color: var(--text-3); }
+  .ok { color: var(--accent); } .bad { color: var(--beh2); }
+  .tbl-wrap { overflow-x: auto; }
+  .tbl-wrap td:nth-child(2), .tbl-wrap th:nth-child(2) { text-align: left; }
+
+  /* findings */
+  .findings { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: var(--line); border: 1px solid var(--line); margin-top: 32px; }
+  .finding { background: var(--bg); padding: 26px 26px 30px; }
+  .finding .n { color: var(--accent); font-size: 13px; }
+  .finding h4 { font-weight: 400; font-size: 21px; letter-spacing: -.4px; line-height: 1.3; margin: 10px 0 10px; }
+  .finding p { color: var(--text-2); font-size: 14px; margin: 0; }
+
+  /* pipeline */
+  .steps { display: grid; grid-template-columns: repeat(5, 1fr); gap: 1px; background: var(--line); border: 1px solid var(--line); margin-top: 40px; }
+  .step { background: var(--bg); padding: 24px 22px 28px; }
+  .step .n { font-size: 13px; color: var(--text-3); }
+  .step h4 { font-weight: 400; font-size: 18px; margin: 10px 0 8px; letter-spacing: -.3px; }
+  .step p { color: var(--text-2); font-size: 14px; margin: 0; }
+  .player { display: flex; align-items: center; gap: 16px; padding: 14px 22px 20px; border-top: 1px solid var(--line); }
+  .play { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line-2); background: var(--text); color: #000;
+          font-size: 14px; cursor: pointer; flex: none; }
+  .play[aria-pressed="true"] { background: var(--accent); }
+  input[type=range] { flex: 1; accent-color: var(--accent); }
+  .rlabel { font-variant-numeric: tabular-nums; color: var(--text); min-width: 92px; text-align: right; }
+  footer { border-top: 1px solid var(--line); padding: 40px 0 60px; color: var(--text-3); font-size: 13px; margin-top: 100px; }
+
+  @media (max-width: 1100px) {
+    .g-explorer, .g-2, .findings { grid-template-columns: 1fr; }
+    .metrics { grid-template-columns: repeat(2, 1fr); } .steps { grid-template-columns: 1fr 1fr; }
+    nav ul { display: none; } .wrap { padding: 0 22px; }
+  }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+</style>
+</head>
+<body>
+
+<nav aria-label="Sections"><div class="wrap">
+  <div class="brand">qpes <span>· Qiskit Fall Fest 2026</span></div>
+  <ul>
+    <li><a href="#surface-section">Surface</a></li>
+    <li><a href="#heh">HeH⁺</a></li>
+    <li><a href="#resources">Resources</a></li>
+    <li><a href="#noise">Noise</a></li>
+    <li><a href="#chain">Chain</a></li>
+    <li><a href="#sqd">SQD</a></li>
+    <li><a href="#method">Method</a></li>
+  </ul>
+</div></nav>
+
+<header class="hero"><div class="wrap">
+  <div class="eyebrow"><span class="sq"></span>BasQ Qiskit Fall Fest 2026 · Challenge 1</div>
+  <h1><b>Molecular energy surfaces</b> computed on a quantum stack, checked against exact chemistry.</h1>
+  <p class="lead">Every layer comes from the same Hamiltonian: Hartree-Fock, coupled cluster, <strong>VQE on Qiskit circuits</strong>
+    and exact diagonalisation, plus hardware-like runs on a noisy simulation of an IBM Heron processor.</p>
+  <a class="link" href="#surface-section"><span class="sq"></span>Explore the BeH₂ surface</a>
+  <div class="metrics" id="hero-metrics"></div>
+</div></header>
+
+<!-- 01 SURFACE -->
+<section id="surface-section"><div class="wrap">
+  <div class="eyebrow"><span class="sq"></span>01 · BeH₂ potential energy surface</div>
+  <h2><b>Where each method agrees with exact chemistry,</b> and where it stops agreeing.</h2>
+  <p class="lead">Energy against the Be–H bond length and the H–Be–H angle, at <strong id="n-points"></strong> geometries
+    (STO-3G, Be 1s frozen, 12 qubits). The shape is the exact energy. The colour shows the selected method's error:
+    <strong>blue</strong> is within chemical accuracy (1 kcal/mol) and <strong>orange</strong> is outside it, with the white line at the boundary.
+    Click any point on the surface.</p>
+
+  <div class="controls" role="toolbar" aria-label="Surface options">
+    <div class="tabs" id="method-tabs"><span class="label">Error of</span></div>
+    <div class="chips" id="layer-chips"><span class="label">Overlay</span></div>
+  </div>
+  <div class="grid g-explorer">
+    <div class="panel"><div id="surface" role="img" aria-label="3D potential energy surface of BeH2"></div></div>
+    <div class="side">
+      <div class="panel"><h3 id="mol-title">Geometry</h3><div id="mol"></div></div>
+      <div class="panel"><h3>Energies at this geometry</h3><table id="point-table"></table></div>
+      <div class="panel" id="coverage"></div>
+    </div>
+  </div>
+  <div class="grid g-2">
+    <div class="panel"><h3 id="slice-r-title">Bond stretch</h3><div class="plot" id="slice-r"></div></div>
+    <div class="panel"><h3 id="slice-a-title">Bend</h3><div class="plot" id="slice-a"></div></div>
+  </div>
+</div></section>
+
+<!-- 02 HEH+ -->
+<section id="heh"><div class="wrap">
+  <div class="eyebrow"><span class="sq"></span>02 · Level 1 · HeH⁺ potential energy curve</div>
+  <h2><b>The ansatz is exact here.</b> The basis set is what moves the answer.</h2>
+  <p class="lead" id="heh-lead"></p>
+  <div class="grid g-2">
+    <div class="panel"><h3>6-31G, 8 qubits: Hartree-Fock, VQE-UCCSD and exact</h3><div class="plot-tall" id="heh-curve"></div></div>
+    <div class="panel"><h3>Basis-set convergence of the exact curve (E − E<sub>min</sub>)</h3><div class="plot-tall" id="heh-basis"></div></div>
+  </div>
+  <div class="grid"><div class="panel tbl-wrap"><table id="heh-table"></table></div></div>
+  <div class="findings">
+    <div class="finding"><div class="n">Finding 1</div><h4>VQE matches exact to 10⁻¹³ Ha at all 54 geometries</h4>
+      <p>With two electrons UCCSD is exact, and HeH⁺ dissociates into closed-shell He + H⁺, so the ansatz stays accurate all the way out to dissociation.</p></div>
+    <div class="finding"><div class="n">Finding 2</div><h4>"Exact" needs the right particle sector</h4>
+      <p>Diagonalising the whole qubit Hamiltonian gives −3.015 Ha, which belongs to a state with the wrong number of electrons. The real ground state is −2.851 Ha. All our references are FCI in the correct sector.</p></div>
+    <div class="finding"><div class="n">Finding 3</div><h4>Active spaces must be consistent along a surface</h4>
+      <p>"The 6 lowest orbitals" change character with distance. VQE is exact inside that space, yet the dissociation energy comes out 0.22 eV too high.</p></div>
+  </div>
+</div></section>
+
+<!-- 03 RESOURCES -->
+<section id="resources"><div class="wrap">
+  <div class="eyebrow"><span class="sq"></span>03 · Level 2 · Doing more with less</div>
+  <h2><b>Half the qubits, a twenty-eighth of the gates,</b> still within chemical accuracy.</h2>
+  <p class="lead">Each step adds one reduction to the previous one: frozen core, parity mapping, Z₂ symmetry tapering, then ADAPT-VQE.
+    Two-qubit gate counts are measured after routing onto the heavy-hex topology of an IBM Heron processor, and errors are taken against the full-space exact energy.</p>
+  <div class="metrics" id="res-metrics"></div>
+  <div class="grid g-2">
+    <div class="panel"><h3>Two-qubit gates on the device (log scale)</h3><div class="plot" id="gates"></div></div>
+    <div class="panel"><h3>BeH₂ · ADAPT-VQE error against circuit size</h3><div class="plot" id="pareto"></div>
+      <p class="note">Each point adds the excitation with the largest energy gradient. Chemical accuracy is reached with 10 of the 18 symmetry-allowed excitations.</p></div>
+  </div>
+  <div class="grid"><div class="panel tbl-wrap"><table id="res-table"></table>
+    <p class="note" style="padding-top:14px">Shots: total needed for a 1.6 mHa standard error, with shots allocated to each qubit-wise commuting group in proportion to its standard deviation in the optimised VQE state.</p></div></div>
+</div></section>
+
+<!-- 04 NOISE -->
+<section id="noise"><div class="wrap">
+  <div class="eyebrow"><span class="sq"></span>04 · Hardware-like runs</div>
+  <h2><b>Noise, measured and mitigated</b> the way real hardware would see it.</h2>
+  <p class="lead">This is a noisy simulation from the calibration data of an IBM Heron device (FakeKingston); no real hardware was used. Every circuit is measured as on a device:
+    one circuit per commuting Pauli group, <strong id="shots"></strong> shots per group, energies from bitstrings, and bootstrap error bars (±1σ).</p>
+  <div class="metrics" id="noise-metrics"></div>
+  <div class="grid g-2">
+    <div class="panel"><h3>HeH⁺ / STO-3G, 4 qubits: the curve under noise</h3><div class="plot" id="n-curve"></div></div>
+    <div class="panel"><h3>Error against exact (shaded: chemical accuracy)</h3><div class="plot" id="n-err"></div>
+      <p class="note">TREX removes the readout bias. At some distances the raw result looks better only because readout and gate errors partly cancel. ZNE extrapolates folded circuits (noise ×1, ×3, ×5) to zero noise.</p></div>
+    <div class="panel"><h3>LiH, 6 qubits after tapering, one geometry</h3><div class="plot" id="n-lih"></div><p class="note" id="lih-note"></p></div>
+    <div class="panel"><h3 id="zne-title">Zero-noise extrapolation</h3><div class="plot" id="n-zne"></div></div>
+  </div>
+</div></section>
+
+
+<!-- 05 CHAIN -->
+<section id="chain"><div class="wrap">
+  <div class="eyebrow"><span class="sq"></span>05 · Level 3 · Strong correlation</div>
+  <h2><b>Pull a hydrogen chain apart</b> and watch the electrons stop pairing up.</h2>
+  <p class="lead">H₆, a linear chain of six hydrogen atoms, is stretched from compressed to fully dissociated (STO-3G, 12 qubits).
+    The <strong>green halo</strong> is the density of effectively unpaired electrons, computed from the exact wavefunction.
+    The <strong>bonds</strong> fade according to their Mayer bond index. As the halos grow, a single reference determinant stops being a good
+    starting point, and that is where single-reference methods begin to fail.</p>
+  <div class="grid g-explorer" style="margin-top:56px">
+    <div class="panel">
+      <h3 id="chain-title"><span class="sq"></span>H₆</h3>
+      <div id="chain-mol" style="height:520px;position:relative"></div>
+      <div class="player">
+        <button id="chain-play" class="play" aria-label="Play">▶</button>
+        <input id="chain-slider" type="range" min="0" step="1" aria-label="H–H spacing">
+        <span id="chain-r" class="rlabel"></span>
+      </div>
+    </div>
+    <div class="side">
+      <div class="panel"><h3>Effectively unpaired electrons (Head-Gordon index)</h3><div id="chain-nu" style="height:200px"></div></div>
+      <div class="panel"><h3>Bond indices along the chain</h3><div id="chain-bonds" style="height:200px"></div></div>
+      <div class="panel" id="chain-now"></div>
+    </div>
+  </div>
+  <div class="grid g-2">
+    <div class="panel"><h3>Energy as the chain stretches</h3><div class="plot" id="chain-curve"></div></div>
+    <div class="panel"><h3>Error against exact (log scale; shaded: chemical accuracy)</h3><div class="plot" id="chain-err"></div></div>
+  </div>
+</div></section>
+<!-- 06 SQD -->
+<section id="sqd"><div class="wrap">
+  <div class="eyebrow"><span class="sq"></span>06 · Level 3 · Beyond a single ansatz</div>
+  <h2><b>Use the circuit as a sampler,</b> let a classical computer finish the job.</h2>
+  <p class="lead">H₁₀, a chain of ten hydrogens (STO-3G, <strong>20 qubits</strong>). A LUCJ circuit, trained with the linear method, is sampled, and the
+    Hamiltonian is diagonalised in the subspace of determinants the samples reveal (sample-based quantum diagonalisation, with configuration recovery).
+    The noisy samples come from a model calibrated on a Heron r2 device: the routed circuit has <strong id="sqd-2q"></strong> two-qubit gates and an
+    estimated fidelity of <strong id="sqd-fid"></strong>.</p>
+  <div class="metrics" id="sqd-metrics"></div>
+  <div class="controls" style="margin-top:40px"><div class="tabs" id="sqd-tabs"><span class="label">H–H spacing</span></div></div>
+  <div class="grid g-2">
+    <div class="panel"><h3>Error against exact as the shots grow (log scale; shaded: chemical accuracy)</h3><div class="plot" id="sqd-shots"></div></div>
+    <div class="panel"><h3>Share of the full determinant space the subspace covers</h3><div class="plot" id="sqd-dim"></div></div>
+  </div>
+  <p class="lead" style="margin-top:56px"><b style="font-weight:500;color:var(--text)">The control experiment.</b> Noisy SQD looks perfect above, but only because
+    random bitstrings eventually cover every determinant, and then SQD is just exact diagonalisation. The fair test fixes the subspace size: keep the
+    k most frequent strings from each sampler and diagonalise in the k × k space. <span id="sqd-verdict"></span></p>
+  <div class="grid g-2">
+    <div class="panel"><h3 id="sqd-k-title">Error at a fixed subspace size</h3><div class="plot" id="sqd-k"></div></div>
+    <div class="panel tbl-wrap"><h3 id="sqd-table-title">Error with the same subspace size</h3><table id="sqd-table"></table>
+      <p class="note">Oracle: strings ranked by their exact FCI weight, the best any sampler could do. CISD-like: ranked by excitation level from
+        Hartree-Fock, with no quantum input. Uniform: a sampler that knows nothing.</p></div>
+  </div>
+</div></section>
+<!-- 07 METHOD -->
+<section id="method"><div class="wrap">
+  <div class="eyebrow"><span class="sq"></span>07 · Method and reproducibility</div>
+  <h2><b>One pipeline, every layer,</b> tested against independent references.</h2>
+  <div class="steps">
+    <div class="step"><div class="n">01</div><h4>Geometry</h4><p>Parametrised molecules: bond lengths in Å, angles in degrees.</p></div>
+    <div class="step"><div class="n">02</div><h4>Hamiltonian</h4><p>PySCF RHF with a stability check, then active-space integrals mapped to a Qiskit Nature Hamiltonian.</p></div>
+    <div class="step"><div class="n">03</div><h4>Qubits</h4><p>Jordan-Wigner, parity with 2-qubit reduction, or Z₂ tapering, with the sector fixed by Hartree-Fock.</p></div>
+    <div class="step"><div class="n">04</div><h4>Solvers</h4><p>HF, CCSD(T) and FCI in the correct sector; VQE-UCCSD and ADAPT-VQE on Qiskit circuits with exact adjoint gradients.</p></div>
+    <div class="step"><div class="n">05</div><h4>Evidence</h4><p>Every result is cached and keyed by its inputs. Tests check against PySCF and against circuit statevectors.</p></div>
+  </div>
+  <p class="lead">VQE is optimised from the Hartree-Fock point, from the neighbouring geometry and from random starts, and the lowest energy is kept.
+    A single warm-started scan got stuck in a local minimum up to 18 mHa too high. Because VQE is variational, lower is always better,
+    so this choice never peeks at the exact answer.</p>
+</div></section>
+
+<footer><div class="wrap">Built with Qiskit, Qiskit Nature, Qiskit Aer and PySCF. It starts from the challenge tutorial by B. Tirado (BasQ Qiskit Fall Fest 2026).
+  Visual style inspired by modern enterprise product sites.</div></footer>
+
+<script>
+const SURF = __SURFACE__, HEH = __HEH__, RES = __RESOURCES__, NOISY = __NOISY__, CHAIN = __CHAIN__, SQD = __SQD__, DIMSCAN = __DIMSCAN__;
+const KCAL = 627.5094740631, CHEM_HA = 1 / KCAL;
+const cs = getComputedStyle(document.documentElement), css = v => cs.getPropertyValue(v).trim();
+const FONT = { family: css('--font'), color: css('--text-2'), size: 12 };
+const CFG = { displaylogo: false, responsive: true, modeBarButtonsToRemove: ['toImage', 'lasso2d', 'select2d'] };
+const AX = t => ({ title: { text: t, font: { size: 12, color: css('--text-3') } }, gridcolor: '#161616', linecolor: '#2a2a2a',
+                  zeroline: false, tickfont: { color: css('--text-2') }, ticks: '', automargin: true });
+const BASE = { paper_bgcolor: 'rgba(0,0,0,0)', plot_bgcolor: 'rgba(0,0,0,0)', font: FONT, margin: { l: 64, r: 24, t: 40, b: 52 },
+               legend: { orientation: 'h', x: 0, y: 1.12, font: { color: css('--text-2') } }, hoverlabel: { font: { family: css('--font') } } };
+const metric = (b, s) => `<div class="metric"><b>${b}</b><span>${s}</span></div>`;
+const fmt = (x, d = 0) => x.toLocaleString('en', { maximumFractionDigits: d, minimumFractionDigits: d });
+
+// ------------------------------------------------------------------ 01 surface
+const METHODS = [
+  { key: 'fci', name: 'Exact (FCI)', color: css('--exact') },
+  { key: 'vqe_uccsd', name: 'VQE-UCCSD', color: css('--vqe') },
+  { key: 'ccsd_t', name: 'CCSD(T)', color: css('--cct') },
+  { key: 'ccsd', name: 'CCSD', color: css('--ccsd') },
+  { key: 'hf', name: 'Hartree-Fock', color: css('--hf') },
+].filter(m => SURF.energies[m.key]);
+const R = SURF.r, A = SURF.angle;
+const E = Object.fromEntries(Object.entries(SURF.energies).map(([k, g]) => [k, g.map(row => row.map(v => v === null ? NaN : v))]));
+const ref = E.fci;
+const eMin = Math.min(...ref.flat().filter(Number.isFinite));
+const rel = g => g.map(row => row.map(v => (v - eMin) * KCAL));
+const err = k => E[k].map((row, i) => row.map((v, j) => Math.abs(v - ref[i][j]) * KCAL));
+const lg = x => Math.log10(Math.max(x, 1e-4));
+const FLOOR = -30;
+// diverging around the chemical-accuracy threshold (log10 = 0): blue inside, neutral at 1 kcal/mol, orange outside
+const CMIN = -3, CMAX = 1.5, MID = (0 - CMIN) / (CMAX - CMIN);
+const ERR_SCALE = [[0, '#0a2a5e'], [MID * 0.55, '#1f63c4'], [MID * 0.9, '#7fb4f0'], [MID, '#bdbdbd'],
+                   [MID + (1 - MID) * 0.25, '#f2a46b'], [MID + (1 - MID) * 0.6, '#e76624'], [1, '#a83a0c']];
+let st = { colorBy: 'vqe_uccsd', layers: new Set(), sel: null };
+(() => { let b = [0, 0], v = Infinity; ref.forEach((row, i) => row.forEach((x, j) => { if (x < v) { v = x; b = [i, j]; } })); st.sel = b; })();
+document.getElementById('n-points').textContent = `${R.length * A.length}`;
+
+function contour(e, level) {
+  const z = rel(ref), xs = [], ys = [], zs = [], zf = [], L = (a, b, t) => a + t * (b - a);
+  for (let i = 0; i < A.length - 1; i++) for (let j = 0; j < R.length - 1; j++) {
+    const v = [e[i][j], e[i][j + 1], e[i + 1][j + 1], e[i + 1][j]];
+    const p = [[R[j], A[i], z[i][j]], [R[j + 1], A[i], z[i][j + 1]], [R[j + 1], A[i + 1], z[i + 1][j + 1]], [R[j], A[i + 1], z[i + 1][j]]];
+    const pts = [];
+    for (let k = 0; k < 4; k++) {
+      const a = v[k] - level, b = v[(k + 1) % 4] - level, q = p[(k + 1) % 4];
+      if (Number.isFinite(a) && Number.isFinite(b) && (a < 0) !== (b < 0)) { const t = a / (a - b); pts.push([L(p[k][0], q[0], t), L(p[k][1], q[1], t), L(p[k][2], q[2], t)]); }
+    }
+    if (pts.length >= 2) { xs.push(pts[0][0], pts[1][0], null); ys.push(pts[0][1], pts[1][1], null); zs.push(pts[0][2] + 0.8, pts[1][2] + 0.8, null); zf.push(FLOOR, FLOOR, null); }
+  }
+  return [{ type: 'scatter3d', mode: 'lines', x: xs, y: ys, z: zs, line: { color: '#ffffff', width: 5 }, hoverinfo: 'skip', name: '1 kcal/mol' },
+          { type: 'scatter3d', mode: 'lines', x: xs, y: ys, z: zf, line: { color: '#3a3a3a', width: 3 }, hoverinfo: 'skip', name: 'shadow' }];
+}
+
+function surfTraces() {
+  const e = err(st.colorBy), z = rel(ref), [i, j] = st.sel;
+  const t = [{
+    type: 'surface', x: R, y: A, z, surfacecolor: e.map(r => r.map(lg)), cmin: CMIN, cmax: CMAX, colorscale: ERR_SCALE,
+    colorbar: { title: { text: '|ΔE| kcal/mol', side: 'right', font: { color: css('--text-3'), size: 12 } }, tickvals: [-3, -2, -1, 0, 1],
+                ticktext: ['0.001', '0.01', '0.1', '1', '10'], tickfont: { color: css('--text-2') }, len: 0.6, thickness: 8, outlinewidth: 0, x: 0.98 },
+    customdata: e, hovertemplate: 'r %{x:.3f} Å · θ %{y:.0f}°<br>E − E<sub>min</sub> %{z:.1f} kcal/mol<br>error %{customdata:.3f} kcal/mol<extra></extra>',
+    lighting: { ambient: 0.65, diffuse: 0.75, specular: 0.25, roughness: 0.55, fresnel: 0.3 }, lightposition: { x: 1e4, y: -1e4, z: 2e4 },
+    contours: { x: { show: true, color: 'rgba(255,255,255,0.06)', width: 1 }, y: { show: true, color: 'rgba(255,255,255,0.06)', width: 1 } },
+  }];
+  for (const m of METHODS) if (m.key !== 'fci' && st.layers.has(m.key))
+    t.push({ type: 'surface', x: R, y: A, z: rel(E[m.key]), showscale: false, opacity: 0.35, colorscale: [[0, m.color], [1, m.color]],
+             hovertemplate: m.name + ' %{z:.1f} kcal/mol<extra></extra>' });
+  t.push(...contour(e, 1.0));
+  t.push({ type: 'scatter3d', mode: 'markers', x: [R[j]], y: [A[i]], z: [z[i][j] + 1], hoverinfo: 'skip',
+           marker: { size: 7, color: css('--accent'), line: { color: '#000', width: 2 } } });
+  return t;
+}
+const sceneAx = t => ({ title: { text: t, font: { color: css('--text-3'), size: 12 } }, tickfont: { color: css('--text-2'), size: 11 },
+                        gridcolor: '#1b1b1b', zerolinecolor: '#1b1b1b', showbackground: true, backgroundcolor: '#050505', showspikes: false });
+const LAYOUT3D = { paper_bgcolor: 'rgba(0,0,0,0)', font: FONT, margin: { l: 0, r: 0, t: 0, b: 0 }, showlegend: false,
+  scene: { xaxis: sceneAx('r (Å)'), yaxis: sceneAx('θ (°)'), zaxis: { ...sceneAx('E − Emin (kcal/mol)'), range: [FLOOR, null] },
+           camera: { eye: { x: 1.3, y: -1.3, z: 0.7 }, center: { x: 0, y: 0, z: -0.15 } }, aspectratio: { x: 1.45, y: 1.05, z: 0.8 } } };
+const drawSurface = () => Plotly.react('surface', surfTraces(), LAYOUT3D, CFG);
+
+function drawSlices() {
+  const [i, j] = st.sel, t1 = [], t2 = [];
+  const order = [...METHODS.filter(m => m.key !== 'fci'), METHODS[0]];
+  for (const m of order) {
+    const isRef = m.key === 'fci';
+    const s = isRef ? { mode: 'lines', line: { color: m.color, width: 2.5 } }
+                    : { mode: 'lines', line: { color: m.color, width: 1.8, dash: m.key === 'hf' ? 'dot' : 'solid' } };
+    t1.push({ x: R, y: E[m.key][i].map(v => (v - eMin) * KCAL), name: m.name, ...s, hovertemplate: m.name + ' %{y:.2f}<extra></extra>' });
+    t2.push({ x: A, y: E[m.key].map(r => (r[j] - eMin) * KCAL), name: m.name, ...s, showlegend: false, hovertemplate: m.name + ' %{y:.2f}<extra></extra>' });
+  }
+  const mark = (x) => [{ type: 'line', x0: x, x1: x, yref: 'paper', y0: 0, y1: 1, line: { color: css('--accent'), width: 1, dash: 'dot' } }];
+  document.getElementById('slice-r-title').innerHTML = `<span class="sq"></span>Bond stretch at θ = ${A[i].toFixed(0)}°`;
+  document.getElementById('slice-a-title').innerHTML = `<span class="sq"></span>Bend at r = ${R[j].toFixed(2)} Å`;
+  Plotly.react('slice-r', t1, { ...BASE, hovermode: 'x unified', xaxis: AX('r (Å)'), yaxis: AX('E − E<sub>min</sub> (kcal/mol)'), shapes: mark(R[j]) }, CFG);
+  Plotly.react('slice-a', t2, { ...BASE, hovermode: 'x unified', xaxis: AX('θ (°)'), yaxis: AX('E − E<sub>min</sub> (kcal/mol)'), shapes: mark(A[i]) }, CFG);
+}
+
+let viewer = null;
+function drawMol() {
+  const [i, j] = st.sel, r = R[j], h = A[i] * Math.PI / 360;
+  const xyz = `3\nBeH2\nBe 0 0 0\nH ${(r * Math.sin(h)).toFixed(5)} ${(-r * Math.cos(h)).toFixed(5)} 0\nH ${(-r * Math.sin(h)).toFixed(5)} ${(-r * Math.cos(h)).toFixed(5)} 0\n`;
+  if (!viewer) viewer = $3Dmol.createViewer('mol', { backgroundColor: '#000000', antialias: true });
+  viewer.clear(); viewer.addModel(xyz, 'xyz');
+  viewer.setStyle({ elem: 'Be' }, { sphere: { scale: 0.34, color: '#5cfe50' } });
+  viewer.setStyle({ elem: 'H' }, { sphere: { scale: 0.26, color: '#f2f2f2' } });
+  if (r < 2.0) viewer.addStyle({}, { stick: { radius: 0.1, color: '#5a5a5a' } });
+  viewer.zoomTo({}, 0); viewer.zoom(1.25); viewer.render();
+  document.getElementById('mol-title').innerHTML = `<span class="sq"></span>r = ${r.toFixed(3)} Å · θ = ${A[i].toFixed(0)}°${r >= 2.0 ? ' · bonds broken' : ''}`;
+}
+
+function drawTable() {
+  const [i, j] = st.sel, f = ref[i][j];
+  let h = '<tr><th>Method</th><th>E (Ha)</th><th>Error (kcal/mol)</th></tr>';
+  for (const m of METHODS) {
+    const v = E[m.key][i][j]; if (!Number.isFinite(v)) continue;
+    const d = (v - f) * KCAL, ok = Math.abs(d) <= 1;
+    h += `<tr><td><span class="dot" style="background:${m.color}"></span>&nbsp; ${m.name}</td><td>${v.toFixed(6)}</td>` +
+         `<td class="${m.key === 'fci' ? '' : ok ? 'ok' : 'bad'}">${m.key === 'fci' ? '<small>reference</small>' : (d >= 0 ? '+' : '') + d.toFixed(2)}</td></tr>`;
+  }
+  document.getElementById('point-table').innerHTML = h;
+}
+
+function drawCoverage() {
+  let h = '<h3>Share of the surface within 1 kcal/mol</h3><table>';
+  for (const m of METHODS) if (m.key !== 'fci') {
+    const e = err(m.key).flat().filter(Number.isFinite), f = e.filter(x => x <= 1).length / e.length;
+    h += `<tr><td><span class="dot" style="background:${m.color}"></span>&nbsp; ${m.name}</td><td>${(100 * f).toFixed(0)}%</td><td><small>max ${e.reduce((a, b) => Math.max(a, b), 0).toFixed(1)}</small></td></tr>`;
+  }
+  document.getElementById('coverage').innerHTML = h + '</table>';
+}
+
+function controls() {
+  const tabs = document.getElementById('method-tabs'), chips = document.getElementById('layer-chips');
+  for (const m of METHODS) if (m.key !== 'fci') {
+    const b = document.createElement('button'); b.textContent = m.name; b.setAttribute('aria-pressed', st.colorBy === m.key);
+    b.onclick = () => { st.colorBy = m.key; tabs.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); drawSurface(); };
+    tabs.appendChild(b);
+    const c = document.createElement('button'); c.innerHTML = `<span class="dot" style="background:${m.color}"></span>${m.name}`;
+    c.setAttribute('aria-pressed', 'false');
+    c.onclick = () => { st.layers.has(m.key) ? st.layers.delete(m.key) : st.layers.add(m.key); c.setAttribute('aria-pressed', st.layers.has(m.key)); drawSurface(); };
+    chips.appendChild(c);
+  }
+}
+const select = (i, j) => { st.sel = [i, j]; drawSurface(); drawSlices(); drawMol(); drawTable(); };
+controls(); drawSurface(); drawSlices(); drawMol(); drawTable(); drawCoverage();
+document.getElementById('surface').on('plotly_click', ev => {
+  const p = ev.points[0]; if (p.x === undefined || p.y === undefined || p.data.type !== 'surface') return;
+  const near = (arr, v) => arr.reduce((b, x, k) => Math.abs(x - v) < Math.abs(arr[b] - v) ? k : b, 0);
+  select(near(A, p.y), near(R, p.x));
+});
+
+// ------------------------------------------------------------------ 02 HeH+
+(() => {
+  const C = HEH.curves, c = C['6-31g'], q = C['aug-cc-pvqz'].summary.fci, s3 = C['sto-3g'].summary.fci;
+  document.getElementById('heh-lead').innerHTML = `VQE-UCCSD reproduces the exact energy at every geometry. The large error comes from the basis: STO-3G puts the minimum at
+    <strong>${s3.r_e.toFixed(3)} Å</strong> instead of <strong>${q.r_e.toFixed(3)} Å</strong> and misses <strong>${(q.D_e_eV - s3.D_e_eV).toFixed(2)} eV</strong> of binding energy
+    compared with our aug-cc-pVQZ reference (D<sub>e</sub> = ${q.D_e_eV.toFixed(2)} eV, ω<sub>e</sub> = ${fmt(q.omega_e_cm)} cm⁻¹).`;
+  const r = c.r;
+  Plotly.newPlot('heh-curve', [
+    { x: r, y: c.hf, mode: 'lines', name: 'Hartree-Fock', line: { color: css('--hf'), width: 1.8, dash: 'dot' } },
+    { x: r, y: c.fci, mode: 'lines', name: 'Exact (FCI)', line: { color: css('--exact'), width: 2.5 } },
+    { x: r, y: c.vqe_uccsd, mode: 'markers', name: 'VQE-UCCSD', marker: { color: css('--vqe'), size: 6, line: { color: '#000', width: 1 } } },
+  ], { ...BASE, hovermode: 'x unified', xaxis: { ...AX('He–H distance r (Å)'), range: [0.4, 4.1] }, yaxis: AX('E (Ha)') }, CFG);
+  const full = Object.entries(C).filter(([, v]) => v.active === null || v.active === undefined);
+  const ramp = ['#2a2a2a', '#4d4d4d', '#7a7a7a', '#b0b0b0', '#ffffff'].slice(-full.length);
+  const LBL = { 'sto-3g': 'STO-3G', '6-31g': '6-31G', 'cc-pvdz': 'cc-pVDZ', 'cc-pvtz': 'cc-pVTZ', 'aug-cc-pvqz': 'aug-cc-pVQZ' };
+  Plotly.newPlot('heh-basis', full.map(([b, v], k) => ({
+    x: v.r, y: v.fci.map(e => (e - v.summary.fci.E_min) * 27.211386), mode: 'lines', name: LBL[b] || b,
+    line: { color: b === 'sto-3g' ? css('--beh2') : ramp[k], width: b === 'aug-cc-pvqz' ? 2.8 : 1.8 },
+    hovertemplate: (LBL[b] || b) + ' %{y:.3f} eV<extra></extra>' })),
+    { ...BASE, hovermode: 'x unified', xaxis: { ...AX('r (Å)'), range: [0.4, 4.1] }, yaxis: { ...AX('E − E<sub>min</sub> (eV)'), range: [-0.1, 2.6] } }, CFG);
+  let h = '<tr><th>Basis</th><th>Qubits (VQE)</th><th>r<sub>e</sub> (Å)</th><th>D<sub>e</sub> (eV)</th><th>ω<sub>e</sub> (cm⁻¹)</th><th>max |VQE − FCI| (Ha)</th></tr>';
+  for (const [b, v] of Object.entries(C)) {
+    const s = v.summary.fci, lab = (LBL[b] || b.replace('cc-pvdz/cas(2,6)', 'cc-pVDZ, CAS(2,6)'));
+    h += `<tr><td>${b === 'aug-cc-pvqz' ? '<b style="font-weight:500">' + lab + ' · reference</b>' : lab}</td><td>${v.vqe_n_parameters ? v.n_qubits_jw : '–'}</td>` +
+         `<td>${s.r_e.toFixed(4)}</td><td>${s.D_e_eV.toFixed(3)}</td><td>${fmt(s.omega_e_cm)}</td><td>${v.vqe_max_abs_error !== undefined ? v.vqe_max_abs_error.toExponential(0) : '–'}</td></tr>`;
+  }
+  document.getElementById('heh-table').innerHTML = h;
+})();
+
+// ------------------------------------------------------------------ 03 resources
+(() => {
+  const short = s => s.replace('Full space, JW, UCCSD', 'full space').replace('Z2 tapering with JW instead of parity', 'tapering (JW)')
+    .replace('+ ADAPT-VQE ansatz (gradient < 0.01)', '+ ADAPT-VQE').replace('+ parity, 2-qubit reduction', '+ parity').replace('+ Z2 symmetry tapering', '+ Z₂ tapering');
+  const col = { LiH: css('--lih'), BeH2: css('--beh2') };
+  const b = RES.BeH2.rows, l = RES.LiH.rows, last = x => x[x.length - 1];
+  document.getElementById('res-metrics').innerHTML =
+    metric(`${(b[0].device_2q / last(b).device_2q).toFixed(0)}×`, `fewer two-qubit gates for BeH₂ on the device (${fmt(b[0].device_2q)} → ${fmt(last(b).device_2q)})`) +
+    metric(`${b[0].n_qubits} → ${last(b).n_qubits}`, 'qubits for BeH₂') +
+    metric(`${(l[0].device_2q / last(l).device_2q).toFixed(0)}×`, `fewer two-qubit gates for LiH (${fmt(l[0].device_2q)} → ${fmt(last(l).device_2q)})`) +
+    metric(`${(last(b).error_vs_full_fci * 1000).toFixed(2)} mHa`, 'BeH₂ error after all reductions, against a 1.6 mHa target');
+  Plotly.newPlot('gates', Object.entries(RES).map(([m, d]) => ({ type: 'bar', name: m.replace('BeH2', 'BeH₂'), x: d.rows.map(r => short(r.step)), y: d.rows.map(r => r.device_2q),
+    marker: { color: col[m] }, text: d.rows.map(r => fmt(r.device_2q)), textposition: 'outside', textfont: { color: css('--text-2'), size: 11 }, cliponaxis: false,
+    hovertemplate: m + ' %{y:,} two-qubit gates<extra></extra>' })),
+    { ...BASE, barmode: 'group', bargap: 0.3, bargroupgap: 0.06, margin: { ...BASE.margin, b: 70 },
+      yaxis: { ...AX('two-qubit gates'), type: 'log', tickvals: [100, 1000, 10000], ticktext: ['100', '1,000', '10,000'], range: [2.2, 4.75] },
+      xaxis: { ...AX(''), tickangle: 0 } }, CFG);
+  const c = RES.BeH2.adapt_curve;
+  Plotly.newPlot('pareto', [
+    { x: c.map(p => p.cx), y: c.map(p => p.error_vs_full_fci * 1000), mode: 'lines+markers', name: 'ADAPT-VQE', line: { color: css('--vqe'), width: 2 },
+      marker: { size: 6, color: css('--vqe') }, customdata: c.map(p => p.n_ops), hovertemplate: '%{customdata} excitations · %{x} CX · %{y:.2f} mHa<extra></extra>' },
+    { x: [b[3].cx], y: [b[3].error_vs_full_fci * 1000], mode: 'markers', name: 'UCCSD, tapered', marker: { size: 11, symbol: 'diamond', color: css('--exact') },
+      hovertemplate: 'UCCSD %{x} CX · %{y:.2f} mHa<extra></extra>' }],
+    { ...BASE, xaxis: AX('CX gates (all-to-all)'), yaxis: { ...AX('error against exact (mHa)'), type: 'log', tickvals: [0.3, 1, 3, 10, 30], ticktext: ['0.3', '1', '3', '10', '30'] },
+      shapes: [{ type: 'rect', xref: 'paper', x0: 0, x1: 1, y0: 0.2, y1: 1.6, fillcolor: css('--accent'), opacity: 0.07, line: { width: 0 } },
+               { type: 'line', xref: 'paper', x0: 0, x1: 1, y0: 1.6, y1: 1.6, line: { color: css('--accent'), width: 1, dash: 'dot' } }],
+      annotations: [{ xref: 'paper', x: 1, y: Math.log10(1.6), yshift: 10, xanchor: 'right', showarrow: false, text: 'chemical accuracy', font: { color: css('--accent'), size: 11 } }] }, CFG);
+  let h = '<tr><th>Molecule</th><th>Step</th><th>Qubits</th><th>Params</th><th>CX</th><th>2q on Heron</th><th>Pauli terms</th><th>Groups</th><th>Shots</th><th>Error (mHa)</th></tr>';
+  for (const [m, d] of Object.entries(RES)) for (const r of d.rows)
+    h += `<tr><td>${m.replace('BeH2', 'BeH₂')}</td><td>${r.step.replace('Z2', 'Z₂')}</td><td>${r.n_qubits}</td><td>${r.n_parameters}</td><td>${fmt(r.cx)}</td><td>${fmt(r.device_2q)}</td>` +
+         `<td>${r.n_pauli_terms}</td><td>${r.n_measurement_groups}</td><td>${(r.shots_optimal / 1e6).toFixed(2)} M</td><td class="${r.error_vs_full_fci * 1000 <= 1.6 ? 'ok' : 'bad'}">${(r.error_vs_full_fci * 1000).toFixed(2)}</td></tr>`;
+  document.getElementById('res-table').innerHTML = h;
+})();
+
+// ------------------------------------------------------------------ 04 noise
+(() => {
+  if (!NOISY) return;
+  const H = NOISY.heh_plus, r = H.map(p => p.r), L = NOISY.lih;
+  document.getElementById('shots').textContent = fmt(NOISY.shots_per_group);
+  const M = [{ k: 'raw', n: 'raw', c: css('--raw') }, { k: 'trex', n: 'TREX', c: css('--trex') }, { k: 'trex_zne', n: 'TREX + ZNE', c: css('--vqe') }];
+  const off = { raw: -0.03, trex: 0, trex_zne: 0.03 };
+  const mean = k => H.reduce((s, p) => s + Math.abs(p[k].energy - p.fci), 0) / H.length * 1000;
+  document.getElementById('noise-metrics').innerHTML = M.map(m => metric(`${mean(m.k).toFixed(1)} mHa`, `mean |error| on HeH⁺, ${m.n}`)).join('') +
+    metric(`${fmt(L.raw.n_2q)}`, 'two-qubit gates for LiH after routing, too deep for mitigation to recover');
+  const band = [{ type: 'rect', xref: 'paper', x0: 0, x1: 1, y0: -1.6, y1: 1.6, fillcolor: css('--accent'), opacity: 0.12, line: { width: 0 } }];
+  Plotly.newPlot('n-curve', [
+    { x: NOISY.fci_curve.r, y: NOISY.fci_curve.e, mode: 'lines', name: 'Exact', line: { color: css('--exact'), width: 2.5 }, hoverinfo: 'skip' },
+    ...M.map(m => ({ x: r.map(x => x + off[m.k]), y: H.map(p => p[m.k].energy), mode: 'markers', name: m.n,
+      marker: { color: m.c, size: 8, line: { color: '#000', width: 1 } },
+      error_y: { type: 'data', array: H.map(p => p[m.k].stderr), color: m.c, thickness: 1.4, width: 3 },
+      hovertemplate: m.n + ' %{y:.4f} ± %{error_y.array:.4f} Ha<extra></extra>' }))],
+    { ...BASE, xaxis: AX('He–H distance r (Å)'), yaxis: AX('E (Ha)') }, CFG);
+  Plotly.newPlot('n-err', M.map(m => ({ x: r.map(x => x + off[m.k]), y: H.map(p => (p[m.k].energy - p.fci) * 1000), mode: 'lines+markers', name: m.n,
+      line: { color: m.c, width: 1.8 }, marker: { size: 6 }, error_y: { type: 'data', array: H.map(p => p[m.k].stderr * 1000), color: m.c, thickness: 1.2, width: 3 },
+      hovertemplate: m.n + ' %{y:.1f} ± %{error_y.array:.1f} mHa<extra></extra>' })),
+    { ...BASE, xaxis: AX('r (Å)'), yaxis: AX('E − E<sub>exact</sub> (mHa)'), shapes: band }, CFG);
+  Plotly.newPlot('n-lih', [{ type: 'bar', x: M.map(m => m.n), y: M.map(m => (L[m.k].energy - L.fci) * 1000), marker: { color: M.map(m => m.c) },
+      error_y: { type: 'data', array: M.map(m => L[m.k].stderr * 1000), color: css('--text'), thickness: 1.4, width: 6 }, width: 0.45,
+      hovertemplate: '%{x}: %{y:.0f} ± %{error_y.array:.0f} mHa<extra></extra>' }],
+    { ...BASE, showlegend: false, xaxis: AX(''), yaxis: AX('E − E<sub>exact</sub> (mHa)'), shapes: band }, CFG);
+  document.getElementById('lih-note').textContent = `${fmt(L.raw.n_2q)} two-qubit gates after routing. Mitigation cuts the error 5×, but at this depth it cannot reach chemical accuracy. That is why level 3 moves to sample-based diagonalisation (SQD).`;
+  const iz = H.findIndex(p => Math.abs(p.r - 0.9) < 1e-9), P = H[iz].trex_zne.per_scale, xs = Object.keys(P).map(Number);
+  document.getElementById('zne-title').textContent = `Zero-noise extrapolation · HeH⁺ at r = ${H[iz].r} Å`;
+  Plotly.newPlot('n-zne', [
+    { x: [0, 5.3], y: [H[iz].fci, H[iz].fci], mode: 'lines', name: 'exact', line: { color: css('--exact'), dash: 'dot', width: 1.5 } },
+    { x: xs, y: xs.map(x => P[x][0]), mode: 'markers', name: 'measured (TREX)', marker: { color: css('--trex'), size: 10 },
+      error_y: { type: 'data', array: xs.map(x => P[x][1]), color: css('--trex') } },
+    { x: [0], y: [H[iz].trex_zne.energy], mode: 'markers', name: 'ZNE', marker: { color: css('--vqe'), size: 13, symbol: 'diamond' },
+      error_y: { type: 'data', array: [H[iz].trex_zne.stderr], color: css('--vqe') } }],
+    { ...BASE, xaxis: { ...AX('noise scale factor'), range: [-0.4, 5.6], tickvals: [0, 1, 3, 5] }, yaxis: AX('E (Ha)') }, CFG);
+})();
+
+
+// ------------------------------------------------------------------ 05 chain
+(() => {
+  if (!CHAIN) return;
+  const C = CHAIN.curve, F = CHAIN.frames, rc = C.map(p => p.r);
+  const vols = F.map(f => new $3Dmol.VolumeData(f.cube, 'cube'));
+  const v = $3Dmol.createViewer('chain-mol', { backgroundColor: '#000000', antialias: true });
+  const slider = document.getElementById('chain-slider'); slider.max = F.length - 1;
+  const ISO = 0.004;
+  const BAND = { type: 'rect', xref: 'paper', x0: 0, x1: 1, y0: 1e-3, y1: 1.6, fillcolor: css('--accent'), opacity: 0.07, line: { width: 0 } };
+  const BA = css('--accent');
+  const M = [{ k: 'hf', n: 'Hartree-Fock', c: css('--hf'), d: 'dot' }, { k: 'ccsd_t', n: 'CCSD(T)', c: css('--cct') },
+             { k: 'vqe_uccsd', n: 'VQE-UCCSD', c: css('--vqe') }, { k: 'fci', n: 'Exact (FCI)', c: css('--exact') }];
+  const fin = x => (x === null || !Number.isFinite(x)) ? null : x;
+  const mark = x => [{ type: 'line', x0: x, x1: x, yref: 'paper', y0: 0, y1: 1, line: { color: BA, width: 1, dash: 'dot' } }];
+  const lay = (yt, extra = {}) => ({ ...BASE, hovermode: 'x unified', xaxis: AX('H–H spacing r (Å)'), yaxis: { ...AX(yt), ...extra } });
+  Plotly.newPlot('chain-curve', M.map(m => ({ x: rc, y: C.map(p => fin(p[m.k])), name: m.n, mode: 'lines',
+    line: { color: m.c, width: m.k === 'fci' ? 2.6 : 1.8, dash: m.d || 'solid' }, hovertemplate: m.n + ' %{y:.5f} Ha<extra></extra>' })), lay('E (Ha)'), CFG);
+  Plotly.newPlot('chain-err', M.filter(m => m.k !== 'fci').map(m => ({ x: rc, y: C.map(p => fin(p[m.k]) === null ? null : Math.max(Math.abs(p[m.k] - p.fci), 1e-6) * 1000),
+    name: m.n, mode: 'lines+markers', marker: { size: 4 }, line: { color: m.c, width: 1.8, dash: m.d || 'solid' },
+    customdata: C.map(p => fin(p[m.k]) === null ? null : (p[m.k] - p.fci) * 1000),
+    hovertemplate: m.n + ' %{customdata:.3f} mHa<extra></extra>' })),
+    lay('|E − E<sub>exact</sub>| (mHa)', { type: 'log', tickvals: [0.001, 0.01, 0.1, 1, 10, 100], ticktext: ['0.001', '0.01', '0.1', '1', '10', '100'] }), CFG);
+  Plotly.newPlot('chain-nu', [{ x: rc, y: C.map(p => p.n_unpaired), mode: 'lines', line: { color: BA, width: 2 }, fill: 'tozeroy',
+    fillcolor: 'rgba(92,254,80,0.08)', hovertemplate: '%{y:.2f} unpaired electrons<extra></extra>' }],
+    { ...BASE, margin: { l: 48, r: 16, t: 10, b: 36 }, showlegend: false, xaxis: AX(''), yaxis: { ...AX(''), range: [0, 6.2] } }, CFG);
+
+  function bondsPlot(i) {
+    const b = F[i].bond_orders;
+    Plotly.react('chain-bonds', [{ type: 'bar', x: b.map((_, k) => `H${k + 1}–H${k + 2}`), y: b, marker: { color: b.map(x => `rgba(255,255,255,${0.25 + 0.75 * Math.min(x / 0.8, 1)})`) },
+      hovertemplate: '%{x}: %{y:.2f}<extra></extra>' }],
+      { ...BASE, margin: { l: 48, r: 16, t: 10, b: 36 }, showlegend: false, bargap: 0.45, xaxis: AX(''), yaxis: { ...AX(''), range: [0, 1] } }, CFG);
+  }
+
+  function draw(i) {
+    const f = F[i], r = f.r, n = f.bond_orders.length + 1, z0 = 0;  // same frame as the PySCF cube
+    v.clear();
+    let xyz = `${n}\nH${n}\n`;
+    for (let a = 0; a < n; a++) xyz += `H 0 0 ${(z0 + a * r).toFixed(4)}\n`;
+    v.addModel(xyz, 'xyz');
+    v.setStyle({}, { sphere: { radius: 0.3, color: '#f2f2f2' } });
+    f.bond_orders.forEach((bo, k) => {
+      if (bo < 0.02) return;
+      v.addCylinder({ start: { x: 0, y: 0, z: z0 + k * r }, end: { x: 0, y: 0, z: z0 + (k + 1) * r }, radius: 0.04 + 0.16 * Math.min(bo, 1),
+                      color: '#ffffff', opacity: 0.2 + 0.8 * Math.min(bo / 0.8, 1), fromCap: 1, toCap: 1 });
+    });
+    // isosurface of the unpaired-electron density (cube is centred on the molecule as written by PySCF)
+    v.addIsosurface(vols[i], { isoval: ISO, color: BA, opacity: 0.5, smoothness: 2 });
+    if (!draw.zoomed) {  // fixed camera framed on the most stretched chain, so the stretch is visible
+      const rmax = F[F.length - 1].r, L = (n - 1) * rmax;
+      const tmp = [v.addSphere({ center: { x: 0, y: 0, z: -1.5 }, radius: 0.01 }), v.addSphere({ center: { x: 0, y: 0, z: L + 1.5 }, radius: 0.01 })];
+      v.zoomTo(); v.rotate(90, 'y'); v.zoom(1.7); tmp.forEach(t => v.removeShape(t)); draw.zoomed = true;
+    }
+    v.center({}, 0);  // keep the chain centred while it stretches; zoom stays fixed
+    v.render();
+    document.getElementById('chain-r').textContent = `r = ${r.toFixed(2)} Å`;
+    document.getElementById('chain-title').innerHTML = `<span class="sq"></span>H₆ · r = ${r.toFixed(2)} Å · ${f.n_unpaired.toFixed(2)} effectively unpaired electrons`;
+    const p = C.reduce((b, x) => Math.abs(x.r - r) < Math.abs(b.r - r) ? x : b, C[0]);
+    let h = '<h3>At this spacing</h3><table>';
+    for (const m of M) { const e = fin(p[m.k]); h += `<tr><td><span class="dot" style="background:${m.c}"></span>&nbsp; ${m.n}</td><td>${e === null ? '—' : e.toFixed(5)}</td>` +
+      `<td class="${m.k === 'fci' ? '' : e !== null && Math.abs(e - p.fci) * KCAL <= 1 ? 'ok' : 'bad'}">${m.k === 'fci' ? '<small>reference</small>' : e === null ? '<small>no conv.</small>' : ((e - p.fci) * 1000).toFixed(2) + ' mHa'}</td></tr>`; }
+    document.getElementById('chain-now').innerHTML = h + '</table>';
+    for (const id of ['chain-curve', 'chain-nu']) Plotly.relayout(id, { shapes: mark(r) });
+    Plotly.relayout('chain-err', { shapes: [BAND, ...mark(r)] });
+    bondsPlot(i);
+    slider.value = i;
+  }
+  Plotly.relayout('chain-err', { 'yaxis.range': [-3, 2.5] });
+  slider.oninput = () => draw(+slider.value);
+  let timer = null; const btn = document.getElementById('chain-play');
+  btn.onclick = () => {
+    if (timer) { clearInterval(timer); timer = null; btn.textContent = '▶'; btn.setAttribute('aria-pressed', 'false'); return; }
+    btn.textContent = '❚❚'; btn.setAttribute('aria-pressed', 'true');
+    timer = setInterval(() => draw((+slider.value + 1) % F.length), 700);
+  };
+  draw(Math.max(0, F.findIndex(f => f.r >= 0.75)));
+})();
+
+// ------------------------------------------------------------------ 06 SQD
+(() => {
+  if (!SQD || !DIMSCAN) { document.getElementById('sqd').style.display = 'none'; return; }
+  const P = SQD.points, D = DIMSCAN.points;
+  const BAND = { type: 'rect', xref: 'paper', x0: 0, x1: 1, y0: 1e-3, y1: 1.6, fillcolor: css('--accent'), opacity: 0.07, line: { width: 0 } };
+  const LOGY = { type: 'log', tickvals: [0.001, 0.01, 0.1, 1, 10, 100, 1000], ticktext: ['0.001', '0.01', '0.1', '1', '10', '100', '1000'] };
+  const mha = (e, f) => Math.max(Math.abs(e - f) * 1000, 1e-3);
+  const NOI = css('--beh2');
+  const p0 = P[0];
+  document.getElementById('sqd-2q').textContent = fmt(p0.n_2q_device);
+  document.getElementById('sqd-fid').textContent = `${(100 * p0.fidelity).toFixed(1)}%`;
+  const last = a => a[a.length - 1];
+  const kAcc = (d, key) => { const i = d[key].findIndex(e => (e - d.fci) * KCAL <= 1); return i < 0 ? null : d.dim[i] / d.fci_dim; };
+  const best = P[0];  // the most compact chain: the subspace is smallest there
+  document.getElementById('sqd-metrics').innerHTML =
+    metric(`${fmt(p0.ideal[0].fci_dim)}`, 'determinants in the full space (C(10,5)²)') +
+    metric(`${((last(best.ideal).energy - best.fci) * 1000).toFixed(1)} mHa`, `SQD error with ${fmt(last(SQD.shots))} ideal shots at r = ${best.r} Å, against ${((best.lucj_vqe - best.fci) * 1000).toFixed(1)} mHa for the LUCJ energy alone`) +
+    metric(`${(100 * last(best.ideal).dim / best.ideal[0].fci_dim).toFixed(0)}%`, 'of the space that subspace covers') +
+    metric(`${(100 * p0.fidelity).toFixed(0)}%`, 'estimated circuit fidelity on the Heron r2 model, so most noisy shots are random');
+  const tabs = document.getElementById('sqd-tabs');
+  const KEYS = [{ k: 'oracle', n: 'Oracle (exact weights)', c: css('--exact'), d: 'dot' }, { k: 'lucj_ideal', n: 'LUCJ, ideal', c: css('--vqe') },
+                { k: 'lucj_noisy', n: 'LUCJ, Heron noise', c: NOI }, { k: 'cisd_like', n: 'CISD-like (classical)', c: css('--cct'), d: 'dash' },
+                { k: 'uniform', n: 'Uniform random', c: css('--hf'), d: 'dot' }];
+  function draw(i) {
+    const p = P[i], d = D.find(x => Math.abs(x.r - p.r) < 1e-6), S = SQD.shots;
+    const hline = (y, n, c, dash) => ({ x: [S[0], last(S)], y: [y, y], mode: 'lines', name: n, line: { color: c, width: 1.4, dash }, hovertemplate: n + ' %{y:.2f} mHa<extra></extra>' });
+    const tr = [
+      { x: S, y: p.ideal.map(q => mha(q.energy, p.fci)), name: 'SQD, ideal samples', mode: 'lines+markers', line: { color: css('--vqe'), width: 2 }, marker: { size: 8 },
+        hovertemplate: '%{y:.3f} mHa<extra>SQD ideal</extra>' },
+      { x: S, y: p.noisy.map(q => mha(q.energy, p.fci)), name: 'SQD, Heron noise', mode: 'lines+markers', line: { color: NOI, width: 2 }, marker: { size: 8 },
+        hovertemplate: '%{y:.3f} mHa<extra>SQD noisy</extra>' },
+      hline((p.lucj_vqe - p.fci) * 1000, 'LUCJ energy alone', css('--vqe'), 'dash')];
+    if (p.ccsd_t !== null && Number.isFinite(p.ccsd_t)) tr.push(hline(Math.max(Math.abs(p.ccsd_t - p.fci) * 1000, 1e-3), 'CCSD(T)', css('--cct'), 'dot'));
+    const xs = { ...AX('shots'), type: 'log', tickvals: S, ticktext: S.map(s => s >= 1000 ? s / 1000 + 'k' : s) };
+    Plotly.react('sqd-shots', tr, { ...BASE, shapes: [BAND], xaxis: xs, yaxis: { ...AX('|E − E<sub>exact</sub>| (mHa)'), ...LOGY, range: [-3.2, 3] } }, CFG);
+    Plotly.react('sqd-dim', ['ideal', 'noisy'].map(k => ({ x: S, y: p[k].map(q => 100 * q.dim / q.fci_dim), name: k === 'ideal' ? 'ideal samples' : 'Heron noise', mode: 'lines+markers',
+      line: { color: k === 'ideal' ? css('--vqe') : NOI, width: 2 }, marker: { size: 8 }, hovertemplate: '%{y:.1f}% of the space<extra></extra>' })),
+      { ...BASE, xaxis: xs, yaxis: { ...AX('subspace (% of full space)'), range: [0, 105] } }, CFG);
+    document.getElementById('sqd-k-title').textContent = `Error at a fixed subspace size · r = ${p.r} Å`;
+    const fr = d.dim.map(x => 100 * x / d.fci_dim);
+    const n = fr.length - 1;   // the last point is the full space, exact for everyone
+    Plotly.react('sqd-k', KEYS.map(m => ({ x: fr.slice(0, n), y: d[m.k].slice(0, n).map(e => mha(e, d.fci)), name: m.n, mode: 'lines+markers', marker: { size: 6 },
+      line: { color: m.c, width: m.k === 'lucj_ideal' || m.k === 'lucj_noisy' ? 2.2 : 1.6, dash: m.d || 'solid' },
+      customdata: d.dim.slice(0, n), hovertemplate: m.n + ': %{y:.2f} mHa with %{customdata} determinants<extra></extra>' })),
+      { ...BASE, margin: { ...BASE.margin, t: 70 }, shapes: [BAND], legend: { ...BASE.legend, y: 1.25 }, xaxis: { ...AX('subspace (% of full space)'), type: 'log', tickvals: [0.001, 0.01, 0.1, 1, 10, 100], ticktext: ['0.001', '0.01', '0.1', '1', '10', '100'] }, yaxis: { ...AX('|E − E<sub>exact</sub>| (mHa)'), ...LOGY, range: [-1.5, 3.5] } }, CFG);
+    tabs.querySelectorAll('button').forEach((b, k) => b.setAttribute('aria-pressed', k === i));
+  }
+  P.forEach((p, i) => { const b = document.createElement('button'); b.textContent = `${p.r.toFixed(1)} Å`; b.onclick = () => draw(i); tabs.appendChild(b); });
+  const KI = D[0].k.indexOf(126) >= 0 ? D[0].k.indexOf(126) : Math.floor(D[0].k.length / 2), kk = D[0].k[KI];
+  document.getElementById('sqd-table-title').textContent = `Error with the top ${kk} strings per spin (${(100 * D[0].dim[KI] / D[0].fci_dim).toFixed(0)}% of the space)`;
+  let h = '<tr><th>Sampler</th>' + D.map(d => `<th>r = ${d.r} Å</th>`).join('') + '</tr>';
+  for (const m of KEYS) h += `<tr><td><span class="dot" style="background:${m.c}"></span>&nbsp; ${m.n}</td>` +
+    D.map(d => { const e = (d[m.k][KI] - d.fci) * 1000; return `<td class="${e * KCAL / 1000 <= 1 ? 'ok' : ''}">${e.toFixed(1)} mHa</td>`; }).join('') + '</tr>';
+  document.getElementById('sqd-table').innerHTML = h;
+  const d0 = D[0], pc = k => { const f = kAcc(d0, k); return f === null ? 'the full space' : (100 * f).toFixed(0) + '%'; };
+  document.getElementById('sqd-verdict').innerHTML = `At r = ${d0.r} Å, the ideal LUCJ samples reach chemical accuracy with <strong>${pc('lucj_ideal')}</strong> of the space,
+    the oracle with ${pc('oracle')}, the noisy samples need ${pc('lucj_noisy')}.`;
+  draw(0);
+})();
+
+// ------------------------------------------------------------------ hero
+(() => {
+  const ev = err('vqe_uccsd').flat().filter(Number.isFinite), f = ev.filter(x => x <= 1).length / ev.length;
+  const b = RES.BeH2.rows;
+  document.getElementById('hero-metrics').innerHTML =
+    metric(fmt(R.length * A.length + HEH.curves['6-31g'].r.length * Object.keys(HEH.curves).length), 'geometries computed, each with several methods') +
+    metric(`${(100 * f).toFixed(0)}%`, 'of the BeH₂ surface where VQE-UCCSD is within chemical accuracy') +
+    metric(`${(b[0].device_2q / b[b.length - 1].device_2q).toFixed(0)}×`, 'fewer two-qubit gates after resource reduction') +
+    metric(NOISY ? `${(NOISY.heh_plus.reduce((s, p) => s + Math.abs(p.raw.energy - p.fci), 0) / NOISY.heh_plus.reduce((s, p) => s + Math.abs(p.trex_zne.energy - p.fci), 0)).toFixed(0)}×` : '–',
+           'smaller error with TREX + ZNE mitigation on noisy HeH⁺');
+})();
+</script>
+</body>
+</html>

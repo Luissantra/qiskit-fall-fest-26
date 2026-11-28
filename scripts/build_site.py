@@ -38,7 +38,7 @@ def render(template: str, out_name: str, **subs) -> Path:
     if inline:
         for tag, f in CDN.items():
             if tag in html:
-                js = (ROOT / "web" / "vendor" / f).read_text().replace("</script>", "<\\/script>")
+                js = (ROOT / "web" / "vendor" / f).read_text().replace("</script>", "<\\/script>").replace("\ufffd", "\\ufffd")
                 html = html.replace(tag, "<script>" + js + "</script>")
     out = ROOT / ("dist" if inline else "docs") / out_name
     out.parent.mkdir(exist_ok=True)

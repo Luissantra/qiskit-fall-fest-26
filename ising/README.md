@@ -32,7 +32,76 @@ pytest                            # ~30 s
 
 Los resultados ya calculados están en `data/`, así que la página se puede regenerar sin repetir las simulaciones.
 
-<!--RESULTS-->
+## Nivel principiante: 12 espines exactos y el error de Trotter
+
+`python scripts/run_level1.py`
+
+Cadena abierta de 12 espines, J = 1 y h ∈ {0,5; 1; 2}, desde |0…0⟩ y desde |0…0⟩ con el espín central invertido.
+Se guardan ⟨Z<sub>i</sub>(t)⟩, las correlaciones conexas por distancia, los vectores de Bloch de cada espín y la entropía de media cadena.
+
+* **Conos de luz.** La excitación local y las correlaciones nunca se propagan más rápido que la velocidad máxima de las cuasipartículas,
+  v = 2·min(J, h) (las correlaciones a distancia d, como mucho a d = 2vt).
+* **El estado converge como dice el libro**: la infidelidad cae como dt², dt⁴ y dt⁸ para los órdenes 1, 2 y 4 (pendientes medidas 2,3, 4,0 y 8,0).
+* **Los observables no.** El error de ⟨Z⟩ y ⟨Z<sub>i</sub>Z<sub>i+1</sub>⟩ con Lie-Trotter cae como dt², igual que con Strang. Motivo:
+  U<sub>1</sub><sup>n</sup> = e<sup>−iBdt/2</sup> S<sub>2</sub><sup>n</sup> e<sup>+iBdt/2</sup>, así que el primer orden es el segundo visto en un marco girado,
+  y su error de orden dt solo aparece en los extremos.
+* **Strang es gratis** si las rotaciones X van fuera, X(dt/2)·ZZ(dt)·X(dt/2): los medios pasos vecinos se fusionan y el número de CZ es el mismo que con Lie-Trotter.
+* **El orden 4 solo compensa por debajo de un error de ~3·10⁻³** (5 capas ZZ por paso). Para 10⁻² el circuito más barato es Lie-Trotter (1.012 CZ);
+  para 10⁻³, Suzuki-4 (2.310 CZ frente a 2.728).
+* **Para tiempos largos manda dt.** Con dt ≲ 0,15 el error de ⟨ZZ⟩ se queda en el 1 % hasta t = 20; por encima de dt ≈ 0,3 satura en 0,1–0,5.
+
+## Nivel intermedio: la cadena bajo el ruido de un IBM Heron
+
+`python scripts/run_level2.py`
+
+La misma cadena (h = J, Strang, dt = 0,25, hasta t = 4 y 352 CZ) en el mejor camino de 12 qubits de FakeKingston (Heron r2): CZ con error mediano
+0,17 % y lectura con 0,87 %. Cada circuito: 4.096 disparos en 32 aleatorizaciones, con twirling de Pauli en las CZ y TREX en la lectura.
+La referencia es Trotter sin ruido, que es lo que el circuito calcula en una máquina perfecta.
+
+| Error en ⟨Z<sub>i</sub>Z<sub>i+1</sub>⟩ (media en el tiempo) | |
+|---|---|
+| Sin mitigar | 0,081 |
+| TREX | 0,065 |
+| TREX + ZNE lineal (×1, ×3, ×5) | 0,031 |
+| TREX + ZNE Richardson | 0,015 |
+| **TREX + ZNE exponencial** | **0,010** |
+
+Al final del circuito, ⟨ZZ⟩ = 0,382 sin mitigar, 0,491 ± 0,016 con ZNE exponencial y 0,502 en la máquina ideal.
+
+* **Número de pasos óptimo con ruido** (t = 2 fijo). Con Strang, el error de Trotter cae por debajo del sesgo del ruido hacia los 6 pasos (~130 CZ).
+  Más allá, cada paso extra empeora el resultado. El orden 4 no llega a su régimen útil.
+* **TREX** corrige la lectura (⟨ZZ⟩ de |0…0⟩: 1,003 con TREX, 0,962 sin él), pero a mitad del circuito casi todo el error es de puertas y relajación.
+* **DD no aporta en esta cadena.** Con el ruido markoviano de Aer un eco no puede deshacer nada, y una desintonía coherente añadida (20–60 kHz) tampoco
+  cambia el resultado de forma medible: los tiempos muertos son demasiado cortos. Esto hay que medirlo en hardware.
+
+## Nivel avanzado: Ising pateado en 127 qubits
+
+`python scripts/run_level3.py`, `python scripts/run_checks.py`
+
+El circuito del experimento de utilidad (Kim et al., Nature 618, 500, 2023): cada paso aplica RX(θ<sub>h</sub>) a todos los qubits y
+RZZ(−π/2) a las 139 aristas válidas de FakeKyiv (Eagle, 127 qubits) en 3 capas. El ruido sale de la calibración: RZZ con error mediano 1,44 %,
+lectura 1,3 % y relajación T1/T2 de los qubits ociosos durante las puertas de 562 ns, convertido en canales de Pauli.
+
+**Referencia clásica.** Propagación de Paulis en la imagen de Heisenberg. Las RZZ(−π/2) son Clifford y no ramifican; solo lo hacen las patadas RX.
+Hasta 5 pasos se puede hacer **sin truncar** (2,1 millones de términos para ⟨Z<sub>62</sub>⟩), así que ahí la referencia es exacta.
+A 20 pasos se trunca a 10⁻⁴ y la diferencia con 10⁻³ se muestra como barra de error de la referencia.
+
+**Comprobaciones independientes.**
+
+* Clifford, θ<sub>h</sub> = π/2: simulación de estabilizadores de los 127 qubits. Coincide hasta 20 pasos.
+* Vector de estado exacto de los qubits del cono de luz de Z<sub>62</sub> (7 y 18 qubits) a 1 y 2 pasos. Diferencias por debajo de 10⁻¹².
+* MPS de Aer contra la propagación exacta a 5 pasos: el error baja con χ, de 1,3·10⁻² con χ = 16 a ~10⁻³ con χ = 64.
+* Ruido de Pauli: la propagación con ruido coincide con Aer en matriz densidad hasta 10⁻⁹ (tests).
+
+**Mitigación.** ZNE con dos formas de amplificar el ruido: plegado (×1, ×3, ×5) y amplificación tipo PEA (×1, ×1,5, ×2, ×3) con un modelo de ruido
+aprendido que tiene un 10 % de error por puerta. Hay 10.000 disparos por punto.
+
+* **A 5 pasos funciona.** El error medio de ⟨Z<sub>62</sub>⟩ frente a la solución exacta pasa de 0,167 sin mitigar a 0,007 con ZNE-PEA (0,010 plegando).
+* **A 20 pasos la señal ruidosa cae a ~0,09.** ZNE la devuelve centrada en el valor correcto, pero con barras de ±0,15, frente a ±0,03 a 5 pasos.
+  Donde la señal ruidosa baja de ~0,02, el ajuste exponencial se vuelve inestable. Ahí no hay mitigación que valga.
+* **Sesgos opuestos.** A 20 pasos, PEA queda ~0,06 por encima de la referencia y el plegado ~0,06 por debajo. Esto da una prueba de consistencia
+  que no necesita referencia clásica: si las dos amplificaciones no coinciden dentro de sus barras, no te fíes de ninguna.
+
 
 ## Estructura
 

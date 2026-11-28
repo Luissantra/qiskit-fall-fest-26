@@ -105,6 +105,7 @@
   .ok { color: var(--accent); } .bad { color: var(--beh2); }
   .tbl-wrap { overflow-x: auto; }
   .tbl-wrap td:nth-child(2), .tbl-wrap th:nth-child(2) { text-align: left; }
+  #chk-table td, #chk-table th { white-space: normal; padding: 9px 14px; } #chk-table td:nth-child(3) { white-space: nowrap; }
 
   /* findings */
   .findings { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: var(--line); border: 1px solid var(--line); margin-top: 32px; }
@@ -291,7 +292,7 @@
   <div class="findings">
     <div class="finding"><div class="n">Hallazgo 7</div><h4 id="f7-h"></h4><p id="f7"></p></div>
     <div class="finding"><div class="n">Hallazgo 8</div><h4 id="f8-h"></h4><p id="f8"></p></div>
-    <div class="finding"><div class="n">Hallazgo 9</div><h4>El plegado amplifica demasiado</h4><p id="f9"></p></div>
+    <div class="finding"><div class="n">Hallazgo 9</div><h4>Dos amplificaciones, sesgos opuestos</h4><p id="f9"></p></div>
   </div>
 </div></section>
 
@@ -302,14 +303,14 @@
   <p class="lead">Con 127 qubits no hay diagonalización posible. La referencia es propagación de Paulis en la imagen de Heisenberg: se arrastra el observable
     hacia atrás por el circuito. Las RZZ(−π/2) son Clifford y no ramifican; solo lo hacen las patadas RX. Estas son las comprobaciones que la sostienen.</p>
   <div class="grid g-2">
-    <div class="panel tbl-wrap"><h3>Cuatro comprobaciones independientes</h3><table id="chk-table"></table></div>
+    <div class="panel tbl-wrap"><h3>Comprobaciones independientes de la propagación de Paulis</h3><table id="chk-table"></table></div>
     <div class="panel"><h3>Términos de Pauli que hay que seguir para ⟨Z<sub>62</sub>⟩ (log)</h3><div class="plot" id="chk-terms"></div>
       <p class="note">Sin ruido, los términos se disparan con la profundidad y hay que truncar. El ruido los amortigua: cuanto más pesado el término, más rápido muere.</p></div>
   </div>
   <div class="grid g-2">
     <div class="panel"><h3>MPS contra propagación de Paulis exacta (5 pasos)</h3><div class="plot" id="chk-mps"></div></div>
     <div class="panel"><h3>Convergencia de la referencia profunda: truncación 10⁻³ contra 10⁻⁴</h3><div class="plot" id="chk-conv"></div>
-      <p class="note">La diferencia entre dos truncaciones es nuestra barra de error de la referencia. A 20 pasos y θ<sub>h</sub> cerca de π/4 es del orden de la señal: ahí ni siquiera la referencia es fiable, y lo marcamos.</p></div>
+      <p class="note" id="conv-note"></p></div>
   </div>
 </div></section>
 
@@ -713,14 +714,14 @@ if (MAPS) {
 }
 function drawScan() {
   const D3 = fl.obs === 'z' ? ZQ : MZ; if (!D3) return;
-  const th = D3.rows.map(r => r.theta / Math.PI), d = fl.depth, keys = Object.keys(D3.rows[0].ref);
+  const th = D3.rows.map(r => r.theta / Math.PI), d = fl.obs === 'z' ? fl.depth : Math.min(fl.depth, D3.steps), keys = Object.keys(D3.rows[0].ref);
   const ref = D3.rows.map(r => d <= 5 && r.exact ? r.exact.value[d] : r.ref[keys[keys.length - 1]].value[d]);
   const refLo = D3.rows.map(r => r.ref[keys[0]].value[d]);
-  const obsName = fl.obs === 'z' ? '⟨Z<sub>62</sub>⟩' : '⟨M<sub>z</sub>⟩ (media de 127 qubits)';
+  const obsName = fl.obs === 'z' ? '⟨Z<sub>62</sub>⟩' : '⟨M<sub>z</sub>⟩, media exacta de los 127 ⟨Z<sub>q</sub>⟩' + (fl.depth > D3.steps ? ' (solo hasta 5 pasos)' : '');
   document.getElementById('scan-title').innerHTML = `${obsName} tras ${d} pasos contra θ<sub>h</sub>`;
-  const S = (k, src, name, color, sym) => ({ x: th, y: D3.rows.map(r => r[src][k][d]), error_y: { array: D3.rows.map(r => (r[src][k + '_err'] || [])[d] || 0), color, thickness: 1, width: 0 },
+  const S = (k, src, name, color, sym) => ({ x: th, y: D3.rows.map(r => r[src][k][d]), error_y: { array: D3.rows.map(r => Math.min(0.5, (r[src][k + '_err'] || [])[d] || 0)), color, thickness: 1, width: 0 },
     mode: 'markers', name, marker: { color, size: 8, symbol: sym }, hovertemplate: `${name}<br>θ %{x:.3f}π<br>%{y:.3f}<extra></extra>` });
-  const tr = [{ x: th, y: ref, mode: 'lines', name: d <= 5 && fl.obs === 'z' ? 'exacta (sin truncar)' : 'referencia', line: { color: C.exact, width: 2 } },
+  const tr = [{ x: th, y: ref, mode: 'lines', name: d <= 5 ? 'exacta (sin truncar)' : 'referencia', line: { color: C.exact, width: 2 } },
     { x: th, y: refLo, mode: 'lines', name: 'ref. más truncada', line: { color: C.exact, width: 1, dash: 'dot' }, hoverinfo: 'skip' },
     S('raw', 'pea', 'ruidoso', C.raw, 'circle'), S('trex', 'pea', 'TREX', C.trex, 'diamond'),
     S('zne_exponential', 'fold', 'ZNE plegado', C.fold, 'triangle-up'), S('zne_exponential', 'pea', 'ZNE-PEA', C.zne, 'square')];
@@ -752,14 +753,16 @@ if (ZQ) {
   document.getElementById('f7-h').textContent = `A 5 pasos, ZNE acierta en ${ok5} de ${r5.length} valores de θ`;
   document.getElementById('f7').innerHTML = `Error medio de ⟨Z<sub>62</sub>⟩ frente a la solución exacta: ${fmt(mean(r5.map(r => Math.abs(r.raw - r.ref))), 3)} sin mitigar y ${fmt(mean(r5.map(r => Math.abs(r.zne - r.ref))), 3)} con ZNE-PEA.
     Aquí la referencia es exacta (propagación de Paulis sin truncar), así que el acierto se puede afirmar sin matices.`;
-  const bad = r20.filter(r => r.th > 0.05 && r.th < 1.5 && Math.abs(r.zne - r.ref) > 2 * r.e + r.unc);
-  document.getElementById('f8-h').textContent = `A 20 pasos la señal ruidosa cae a ${fmt(mean(r20.filter(r => r.th > 0.3 && r.th < 1.2).map(r => r.raw)), 2)} y la mitigación se rompe`;
-  document.getElementById('f8').innerHTML = `Con ${20 * dv.edges.length} RZZ el ruido se come un ~${fmt(100 * (1 - mean(r20.filter(r => r.th > 0.3 && r.th < 0.6).map(r => r.raw / Math.max(r.ref, 1e-3)))), 0)} % de la señal.
-    ZNE-PEA queda fuera de su barra de error en ${bad.length} de ${r20.length} valores de θ, y su barra crece hasta ±${fmt(Math.max(...r20.map(r => r.e)), 2)}.
-    Es el límite honesto de esta máquina simulada: más allá, un resultado mitigado no es más fiable que la referencia clásica.`;
-  document.getElementById('f9').innerHTML = `Plegar triplica y quintuplica todo el ruido de dos qubits, y la señal a ×5 es demasiado pequeña: la extrapolación exponencial pierde precisión.
-    PEA amplifica poco (×1,5, ×2, ×3), y aunque el modelo aprendido tenga un 10 % de error por puerta, extrapola desde puntos mucho más cercanos a cero ruido.
-    Error medio a 5 pasos: ${fmt(mean(r5.map(r => Math.abs(r.fz - r.ref))), 3)} plegando frente a ${fmt(mean(r5.map(r => Math.abs(r.zne - r.ref))), 3)} con PEA.`;
+  const med = a => { const x = [...a].sort((p, q) => p - q); return x[Math.floor(x.length / 2)]; };
+  const e20 = med(r20.map(r => r.e)), e5 = med(r5.map(r => r.e)), small = ZQ.rows.filter(r => r.theta < 0.4 * Math.PI && r.theta > 0);
+  const bPea = mean(small.map(r => r.pea.zne_exponential[20] - r.ref['0.0001'].value[20])), bFold = mean(small.map(r => r.fold.zne_exponential[20] - r.ref['0.0001'].value[20]));
+  document.getElementById('f8-h').textContent = `A 20 pasos la mitigación sigue centrada, pero ya casi no informa`;
+  document.getElementById('f8').innerHTML = `Con ${20 * dv.edges.length} RZZ la señal ruidosa cae a ${fmt(mean(r20.filter(r => r.th > 0.3 && r.th < 0.6).map(r => r.raw)), 2)}. ZNE la devuelve a su sitio, pero con una barra
+    mediana de ±${fmt(e20, 2)} (±${fmt(e5, 2)} a 5 pasos) con ${fmt(ZQ.shots)} disparos por punto. Donde la señal ruidosa baja de ~0,02 (θ<sub>h</sub> > 0,3π) el ajuste exponencial se vuelve inestable
+    y las barras explotan (las recortamos a ±0,5 en la gráfica). Ahí no hay mitigación que valga: hacen falta menos errores, no más disparos.`;
+  document.getElementById('f9').innerHTML = `A 20 pasos y θ<sub>h</sub> < 0,4π, ZNE-PEA queda de media ${fmt(bPea, 3)} por encima de la referencia y ZNE por plegado ${fmt(bFold, 3)} por debajo.
+    Los dos sesgos tienen signo opuesto y encierran el valor correcto. Eso da una comprobación que no necesita referencia clásica: si dos formas distintas de amplificar el ruido no coinciden
+    dentro de sus barras, ninguna de las dos es fiable.`;
   document.getElementById('flo-note').innerHTML = `Con θ<sub>h</sub> = 0 no pasa nada (⟨Z⟩ = 1) y con θ<sub>h</sub> = π/2 el circuito es Clifford y se calcula exactamente: dos límites con respuesta conocida.
     Entre medias está la parte difícil. Mira cómo el cono de luz de Z<sub>62</sub> cubre todo el chip en ${ZQ.lightcone.findIndex(x => x >= 120)} pasos.`;
   // checks
@@ -770,20 +773,23 @@ if (ZQ) {
     L({ xaxis: AX('pasos (θ<sub>h</sub> = π/4)'), yaxis: AX('términos', { type: 'log', exponentformat: 'power' }) }));
   plot('chk-conv', [10, 20].map((d, j) => ({ x: ZQ.rows.map(r => r.theta / Math.PI), y: ZQ.rows.map(r => Math.abs(r.ref['0.001'].value[d] - r.ref['0.0001'].value[d])), mode: 'lines+markers',
     name: `${d} pasos`, line: { color: j ? C.down : C.up } })), L({ xaxis: AX('θ<sub>h</sub> / π'), yaxis: AX('|ref(10⁻³) − ref(10⁻⁴)|', { type: 'log', exponentformat: 'power' }) }));
+  const cv = ZQ.rows.map(r => ({ th: r.theta / Math.PI, d: Math.abs(r.ref['0.001'].value[20] - r.ref['0.0001'].value[20]), v: r.ref['0.0001'].value[20] })), mx = cv.reduce((a, b) => b.d > a.d ? b : a);
+  document.getElementById('conv-note').innerHTML = `La diferencia entre dos truncaciones es la barra de error de la referencia profunda. A 20 pasos llega como mucho a ${fmt(mx.d, 3)} (θ<sub>h</sub> ≈ ${mx.th.toFixed(2)}π, donde ⟨Z<sub>62</sub>⟩ ≈ ${fmt(mx.v, 2)}):
+    pequeña frente a la barra estadística de ZNE (±0,15), pero no despreciable. Por eso la mostramos como banda en todas las gráficas.`;
 }
 if (MZ) {
   const m = MZ.rows, mean = a => a.reduce((x, y) => x + y, 0) / a.length;
   document.getElementById('hero-metrics');
 }
 if (CHK) {
-  const rows = [];
-  CHK.clifford.forEach(c => rows.push(['Clifford θ<sub>h</sub> = π/2, ' + c.steps + ' pasos', 'estabilizadores (127 qubits)', `⟨M<sub>z</sub>⟩ ${fmt(c.mz_stabilizer, 4)} / ${fmt(c.mz_pauliprop, 4)}`, Math.abs(c.mz_stabilizer - c.mz_pauliprop) < 1e-9]));
-  CHK.lightcone.forEach(c => rows.push([`θ<sub>h</sub> = ${(c.theta / Math.PI).toFixed(3)}π, ${c.steps} pasos`, `vector de estado del cono (${c.qubits} qubits)`, `⟨Z<sub>62</sub>⟩ ${fmt(c.statevector, 6)} / ${fmt(c.pauliprop, 6)}`, Math.abs(c.statevector - c.pauliprop) < 1e-9]));
-  rows.push(['Ruido de Pauli, 9 qubits', 'Aer, matriz densidad', 'idénticos a 10⁻⁹ (tests)', true]);
-  const best = CHK.mps.filter(m => m.chi === 128);
-  best.forEach(m => rows.push([`θ<sub>h</sub> = ${(m.theta / Math.PI).toFixed(3)}π, 5 pasos`, 'MPS de Aer, χ = 128', `${fmt(m.value, 4)} / ${fmt(m.exact, 4)}`, Math.abs(m.value - m.exact) < 2e-3]));
-  document.getElementById('chk-table').innerHTML = '<tr><th>Caso</th><th>Método independiente</th><th>Ese método / propagación de Paulis</th><th></th></tr>' +
-    rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td class="${r[3] ? 'ok' : 'bad'}">${r[3] ? '✓' : '≈'}</td></tr>`).join('');
+  const rows = [], ps = n => n + (n === 1 ? ' paso' : ' pasos');
+  CHK.clifford.forEach(c => rows.push([`Clifford θ<sub>h</sub> = π/2, ${ps(c.steps)}`, 'estabilizadores, 127 qubits', `⟨M<sub>z</sub>⟩ = ${fmt(c.mz_stabilizer, 4)}`, Math.abs(c.mz_stabilizer - c.mz_pauliprop)]));
+  CHK.lightcone.forEach(c => rows.push([`θ<sub>h</sub> = ${(c.theta / Math.PI).toFixed(3)}π, ${ps(c.steps)}`, `vector de estado del cono (${c.qubits} qubits)`, `⟨Z<sub>62</sub>⟩ = ${fmt(c.statevector, 4)}`, Math.abs(c.statevector - c.pauliprop)]));
+  rows.push(['Ruido de Pauli, 9 qubits, 3 pasos', 'Aer con matriz densidad', 'ver tests', 0]);
+  const top = Math.max(...CHK.mps.map(m => m.chi));
+  CHK.mps.filter(m => m.chi === top).forEach(m => rows.push([`θ<sub>h</sub> = ${(m.theta / Math.PI).toFixed(3)}π, 5 pasos`, `MPS de Aer, χ = ${m.chi}`, `⟨Z<sub>62</sub>⟩ = ${fmt(m.exact, 4)}`, Math.abs(m.value - m.exact)]));
+  document.getElementById('chk-table').innerHTML = '<tr><th>Caso</th><th>Método independiente</th><th>Valor</th><th>|diferencia|</th></tr>' +
+    rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td class="${r[3] < 1e-6 ? 'ok' : ''}">${r[2] === 'ver tests' ? '< 10⁻⁹' : r[3] < 1e-12 ? '< 10⁻¹²' : sci(r[3])}</td></tr>`).join('');
   const ths = [...new Set(CHK.mps.map(m => m.theta))];
   plot('chk-mps', ths.map((t, j) => { const p = CHK.mps.filter(m => m.theta === t);
     return { x: p.map(m => m.chi), y: p.map(m => Math.abs(m.value - m.exact)), mode: 'lines+markers', name: `θ<sub>h</sub> = ${(t / Math.PI).toFixed(3)}π`, line: { color: j ? C.down : C.up },

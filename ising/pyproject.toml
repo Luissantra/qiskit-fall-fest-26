@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tfim"
+version = "0.1.0"
+description = "Dinámica del modelo de Ising en campo transverso con Qiskit (BasQ Qiskit Fall Fest 2026, reto de simulación hamiltoniana)"
+requires-python = ">=3.10"
+dependencies = ["numpy", "scipy", "qiskit>=2.0", "qiskit-aer>=0.15", "qiskit-ibm-runtime>=0.30", "rustworkx"]
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+filterwarnings = ["ignore::DeprecationWarning", "ignore::PendingDeprecationWarning"]
+markers = ["slow: long-running test"]
